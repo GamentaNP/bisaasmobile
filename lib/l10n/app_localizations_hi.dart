@@ -28,6 +28,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get calculators => 'कैलकुलेटर';
 
   @override
+  String get tools => 'उपकरण';
+
+  @override
   String get courses => 'कोर्स';
 
   @override
@@ -5134,22 +5137,22 @@ class AppLocalizationsHi extends AppLocalizations {
   String get homeExploreCoursesSub => 'पूर्ण पाठ्यक्रम ट्रैक';
 
   @override
-  String get eiceReadinessTitle => 'Readiness check';
+  String get eiceReadinessTitle => 'तैयारी जाँच';
 
   @override
-  String get eiceReadinessReady => 'Ready';
+  String get eiceReadinessReady => 'तैयार';
 
   @override
-  String get eiceReadinessNotReady => 'Not ready';
+  String get eiceReadinessNotReady => 'तैयार नहीं';
 
   @override
-  String get eiceReadinessInsufficient => 'Need more evidence';
+  String get eiceReadinessInsufficient => 'अधिक प्रमाण आवश्यक';
 
   @override
-  String get eiceReadinessQuestions => 'Questions';
+  String get eiceReadinessQuestions => 'प्रश्न';
 
   @override
-  String get eiceReadinessRemaining => 'Still needed';
+  String get eiceReadinessRemaining => 'अभी भी आवश्यक';
 
   @override
   String eiceReadinessMetrics(Object accuracy, Object bkt, Object ci) {

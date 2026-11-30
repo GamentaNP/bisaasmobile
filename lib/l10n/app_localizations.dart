@@ -136,6 +136,12 @@ abstract class AppLocalizations {
   /// **'Calculators'**
   String get calculators;
 
+  /// No description provided for @tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get tools;
+
   /// No description provided for @courses.
   ///
   /// In en, this message translates to:

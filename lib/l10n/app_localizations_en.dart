@@ -28,6 +28,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculators => 'Calculators';
 
   @override
+  String get tools => 'Tools';
+
+  @override
   String get courses => 'Courses';
 
   @override

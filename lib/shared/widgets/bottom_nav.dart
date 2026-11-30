@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_icons.dart';
 import '../../app/theme/app_typography.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Duolongo bottom navigation — white slab with a 2px top rule, filled
 /// green icon + w800 label for the active destination (sample tab bar).
@@ -14,6 +15,7 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final divider =
         isDark ? AppColors.dividerDark : AppColors.dividerLight;
@@ -56,15 +58,15 @@ class AppBottomNav extends StatelessWidget {
           height: 62,
           child: Row(
             children: [
-              destination(AppIcons.home, 'Home', 0),
-              destination(AppIcons.quiz, 'Quiz', 1),
-              destination(AppIcons.calculator, 'Tools', 2),
+              destination(AppIcons.home, l10n.home, 0),
+              destination(AppIcons.quiz, l10n.quiz, 1),
+              destination(AppIcons.calculator, l10n.tools, 2),
               // Labelled for what it opens. This branch routes to /courses, so calling
-        // it "Library" was wrong: on Bisaas "Library" means the PDF/notes
-        // library (/library/files), which is a different corpus with its own
-        // route and is now reachable from the Courses screen as its own tile.
-        destination(AppIcons.library, 'Courses', 3),
-              destination(AppIcons.profile, 'Profile', 4),
+              // it "Library" was wrong: on Bisaas "Library" means the PDF/notes
+              // library (/library/files), which is a different corpus with its own
+              // route and is now reachable from the Courses screen as its own tile.
+              destination(AppIcons.library, l10n.courses, 3),
+              destination(AppIcons.profile, l10n.profile, 4),
             ],
           ),
         ),

@@ -104,7 +104,9 @@ void main() {
       // for the PDF library found this tab with no route to it.
       final nav = File('lib/shared/widgets/bottom_nav.dart').readAsStringSync();
       expect(nav, isNot(contains("'Library', 3)")));
-      expect(nav, contains("'Courses', 3)"));
+      // The label must come from the ARB, never a literal: a hardcoded English
+      // label would reach Nepali/Hindi readers verbatim.
+      expect(nav, contains('l10n.courses, 3)'));
     });
   });
 

@@ -73,6 +73,7 @@ add("register", "Register", "दर्ता गर्नुहोस्", "र�
 add("quiz", "Quiz", "क्विज़", "क्विज़")
 add("practice", "Practice", "अभ्यास", "अभ्यास")
 add("calculators", "Calculators", "क्यालकुलेटर", "कैलकुलेटर")
+add("tools", "Tools", "उपकरण", "उपकरण")
 add("courses", "Courses", "कोर्स", "कोर्स")
 add("continueAsGuest", "Continue as guest", "अतिथिको रूपमा जारी राख्नुहोस्", "अतिथि के रूप में जारी रखें")
 add("backend", "Backend", "ब्याकइन्ड", "बैकएंड")
@@ -2926,12 +2927,12 @@ def write(locale_index, locale):
     print("wrote %s (%d keys)" % (os.path.relpath(path, BASE), len(data) - 1))
 
 
-add("eiceReadinessTitle", "Readiness check", "Readiness check", "Readiness check")
-add("eiceReadinessReady", "Ready", "Ready", "Ready")
-add("eiceReadinessNotReady", "Not ready", "Not ready", "Not ready")
-add("eiceReadinessInsufficient", "Need more evidence", "Need more evidence", "Need more evidence")
-add("eiceReadinessQuestions", "Questions", "Questions", "Questions")
-add("eiceReadinessRemaining", "Still needed", "Still needed", "Still needed")
+add("eiceReadinessTitle", "Readiness check", "तयारी जाँच", "तैयारी जाँच")
+add("eiceReadinessReady", "Ready", "तयार", "तैयार")
+add("eiceReadinessNotReady", "Not ready", "तयार छैन", "तैयार नहीं")
+add("eiceReadinessInsufficient", "Need more evidence", "थप प्रमाण आवश्यक", "अधिक प्रमाण आवश्यक")
+add("eiceReadinessQuestions", "Questions", "प्रश्नहरू", "प्रश्न")
+add("eiceReadinessRemaining", "Still needed", "अझै आवश्यक", "अभी भी आवश्यक")
 add("eiceReadinessMetrics", "{accuracy}% · BKT {bkt} · CI ±{ci}", "{accuracy}% · BKT {bkt} · CI ±{ci}", "{accuracy}% · BKT {bkt} · CI ±{ci}", ["accuracy", "bkt", "ci"])
 validate()
 
