@@ -131,7 +131,7 @@ deletion-URL work is to be done.
   shipping ABIs bundled.
 - Security gate in CI: gitleaks, OSV dependency scan, and an artifact scan
   that unpacks the real APK and fails on forbidden content.
-- Trilingual UI: 1,536 messages × en/ne/hi, coverage + consistency audits in
+- Trilingual UI: 1,546 messages × en/ne/hi, coverage + consistency audits in
   CI.
 - App Links: fingerprints are stored in Admin → Settings → Mobile App Settings
   and served by the Laravel route; no static identity file exists or may be
