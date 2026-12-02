@@ -96,6 +96,9 @@ class DioClient {
       // a request id, or a stale-cache refresh is invisible in support logs.
       revalidator.interceptors.add(RequestIdInterceptor());
       revalidator.interceptors.add(AppLoggingInterceptor());
+      // Stale-cache refreshes must honor Retry-After/429 backoff like any
+      // other GET; this client has no auth-refresh recursion.
+      revalidator.interceptors.add(RetryInterceptor(dio: revalidator));
       cacheInterceptor = ResponseCacheInterceptor(
         store: cache,
         reachability: reachability,
