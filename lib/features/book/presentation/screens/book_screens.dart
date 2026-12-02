@@ -236,48 +236,49 @@ class BookDetailScreen extends ConsumerWidget {
     // The recommended test for a chapter is the payoff for finishing it, so it is
     // offered alongside the reader rather than hidden behind a separate flow.
     // Null is a normal answer: not every chapter has one.
-    var recommended = <ContentQuiz?>[];
+    ContentQuiz? quiz;
     try {
-      recommended = [
-        await ref
-            .read(contentQuizRemoteDataSourceProvider)
-            .getRecommended(book.slug, chapter.id),
-      ];
+      quiz = await ref
+          .read(contentQuizRemoteDataSourceProvider)
+          .getRecommended(book.slug, chapter.id);
     } catch (e) {
+      // A failed recommendation must never block the reader.
       AppLogger.w('recommended test unavailable: $e');
     }
     if (!context.mounted) return;
 
-    final quiz = recommended.first;
-    if (quiz != null) {
-      await showModalBottomSheet<void>(
+    // A final local lets Dart promote the model inside the sheet builder.
+    final recommendedQuiz = quiz;
+    if (recommendedQuiz != null) {
+      final takeTest = await showModalBottomSheet<bool>(
         context: context,
-        builder: (context) => SafeArea(
+        builder: (sheetContext) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.booksChapterTest, style: Theme.of(context).textTheme.titleLarge),
+                Text(l10n.booksChapterTest, style: Theme.of(sheetContext).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 // The server's own status, not an optimistic "your test is ready".
-                Text(quizStatusLabel(l10n, quiz)),
+                Text(quizStatusLabel(l10n, recommendedQuiz)),
                 const SizedBox(height: 16),
                 Row(
                   children: [
                     FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      // Close the sheet, then let the caller open the reader.
+                      onPressed: () => Navigator.of(sheetContext).pop(false),
                       child: Text(l10n.booksReadChapter),
                     ),
-                    if (quiz.canStart) ...[
+                    if (recommendedQuiz.canStart) ...[
                       const SizedBox(width: 12),
                       OutlinedButton(
                         onPressed: () {
-                          Navigator.of(context).pop();
+                          Navigator.of(sheetContext).pop(true);
                           context.push('/numericals/${chapter.id}/practice');
                         },
-                        child: Text(l10n.booksTakeTest(quiz.questionCount)),
+                        child: Text(l10n.booksTakeTest(recommendedQuiz.questionCount)),
                       ),
                     ],
                   ],
@@ -287,7 +288,10 @@ class BookDetailScreen extends ConsumerWidget {
           ),
         ),
       );
-      return;
+      // Taking the test already navigated away; the reader stays available
+      // behind this sheet for every other outcome, including dismissal.
+      if (takeTest == true) return;
+      if (!context.mounted) return;
     }
 
     final progress = ref.read(bookDetailControllerProvider(slug)).progress;
