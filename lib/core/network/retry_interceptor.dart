@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:http_parser/http_parser.dart' show parseHttpDate;
 
 import '../logging/app_logger.dart';
 
@@ -111,7 +112,7 @@ class RetryInterceptor extends Interceptor {
       if (seconds != null) return Duration(seconds: seconds.clamp(1, 60));
       // Try http-date (e.g., Wed, 21 Oct 2015 07:28:00 GMT)
       try {
-        final date = HttpDate.parse(retryAfter);
+        final date = parseHttpDate(retryAfter);
         final diff = date.difference(DateTime.now());
         if (!diff.isNegative) {
           return Duration(seconds: diff.inSeconds.clamp(1, 60));
