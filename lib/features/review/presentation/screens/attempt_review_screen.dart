@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/errors/error_handler.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/contextual_doubt_sheet.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_view.dart';
 import '../../domain/entities/question_report.dart';
@@ -155,6 +156,7 @@ class _AttemptReviewScreenState extends ConsumerState<AttemptReviewScreen> {
               itemCount: review.items.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, i) => _VerdictTile(
+                attemptId: widget.attemptId,
                 item: review.items[i],
                 index: i + 1,
                 isReported: reportState.reportedQuestionIds.contains(
@@ -338,12 +340,14 @@ String _reportCategoryLabel(AppLocalizations l10n, String value) =>
 
 class _VerdictTile extends StatelessWidget {
   const _VerdictTile({
+    required this.attemptId,
     required this.item,
     required this.index,
     required this.isReported,
     required this.onReport,
   });
 
+  final int attemptId;
   final AttemptReviewItem item;
   final int index;
   final bool isReported;
@@ -441,32 +445,51 @@ class _VerdictTile extends StatelessWidget {
               Text(item.explanation!, style: theme.textTheme.bodySmall),
             ],
             const SizedBox(height: 6),
-            if (isReported)
-              Row(
-                children: [
-                  Icon(
-                    Icons.check_circle_outline,
-                    size: 16,
-                    color: theme.colorScheme.primary,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => showContextualDoubtSheet(
+                    context,
+                    surface: 'attempt_review',
+                    questionId: item.questionId,
+                    attemptId: attemptId > 0 ? attemptId : null,
+                    studentAnswer: item.givenAnswer,
+                    questionPreview: item.questionText,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    l10n.quizReportSent,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                  label: Text(
+                    verdict == 'wrong' || verdict == 'skipped'
+                        ? 'Ask AI Doubt'
+                        : 'Ask AI',
                   ),
-                ],
-              )
-            else
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: onReport,
-                  icon: const Icon(Icons.flag_outlined, size: 16),
-                  label: Text(l10n.quizReportAction),
                 ),
-              ),
+                if (isReported)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline,
+                        size: 16,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        l10n.quizReportSent,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  TextButton.icon(
+                    onPressed: onReport,
+                    icon: const Icon(Icons.flag_outlined, size: 16),
+                    label: Text(l10n.quizReportAction),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

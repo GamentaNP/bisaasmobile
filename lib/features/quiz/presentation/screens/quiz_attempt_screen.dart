@@ -11,7 +11,9 @@ import '../../../../shared/widgets/ambient_glow_background.dart';
 import '../../../../shared/widgets/chunky/chunky_button.dart';
 import '../../../../shared/widgets/chunky/chunky_kit.dart';
 import '../../../../shared/widgets/answer_feedback_lottie.dart';
+import '../../../../shared/widgets/contextual_doubt_sheet.dart';
 import '../../../../shared/widgets/glassmorphic_card.dart';
+import '../../../eice/presentation/widgets/flip_countdown.dart';
 import '../../domain/entities/question.dart';
 import '../controllers/quiz_controller.dart';
 import '../state/quiz_state.dart';
@@ -57,12 +59,6 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
     });
   }
 
-  String _formatTime(int seconds) {
-    final m = (seconds ~/ 60).toString().padLeft(2, '0');
-    final s = (seconds % 60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
-
   /// Spend a lifeline on the current question.
   ///
   /// The controller performs the server call and applies the server's effect.
@@ -80,14 +76,6 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
         ),
       );
     }
-  }
-
-  Color _timerColor(int remaining, int total) {
-    if (total == 0) return AppColors.brand;
-    final fraction = remaining / total;
-    if (fraction > 0.4) return AppColors.brand;
-    if (fraction > 0.15) return AppColors.streakOrange;
-    return AppColors.wrongRed;
   }
 
   /// Fires the correct/wrong Lottie + XP float once per question when the
@@ -209,8 +197,6 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
     final session = state.session!;
     final question = state.currentQuestion!;
     final remaining = state.remainingSeconds;
-    final total = session.durationSeconds;
-    final timerColor = _timerColor(remaining, total);
     final progress = (state.currentIndex + 1) / session.totalQuestions;
     final retryOption =
         state.errorMessage != null ? state.selectedOptionId : null;
@@ -278,31 +264,7 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              // Timer pill
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: timerColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: timerColor.withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.timer_rounded, size: 14, color: timerColor),
-                    const SizedBox(width: 4),
-                    Text(
-                      _formatTime(remaining),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: timerColor,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              FlipTimerClock(secondsLeft: remaining),
               // XP + Combo HUD
               const SizedBox(width: 8),
               if (state.comboCount > 1)
@@ -593,6 +555,24 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                 fontWeight: FontWeight.w700,
                 height: 1.5,
               ),
+            ),
+          ],
+          if (!isPending && !isCorrect) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () {
+                final q = state.currentQuestion;
+                showContextualDoubtSheet(
+                  context,
+                  surface: 'quiz_attempt_feedback',
+                  questionId: q == null ? null : int.tryParse(q.id),
+                  attemptId: int.tryParse(state.attemptId ?? ''),
+                  studentAnswer: state.selectedOptionId,
+                  questionPreview: q?.body,
+                );
+              },
+              icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+              label: const Text('Ask AI Why I Missed This'),
             ),
           ],
         ],

@@ -277,7 +277,18 @@ class AppRouter {
                       categoryId: state.uri.queryParameters['category'],
                     ),
                   ),
-                  // Attempt: /quiz/:slug  (legacy) OR  /quiz/attempt/:attemptId
+                  // Attempt: /quiz/attempt/:attemptId OR legacy /quiz/:slug
+                  GoRoute(
+                    path: 'attempt/:attemptId',
+                    name: 'quiz-attempt-resume',
+                    builder: (context, state) {
+                      final aid = state.pathParameters['attemptId']!;
+                      return QuizAttemptScreen(
+                        quizId: aid,
+                        attemptId: aid,
+                      );
+                    },
+                  ),
                   GoRoute(
                     path: ':slug',
                     name: RouteNames.quizAttempt,

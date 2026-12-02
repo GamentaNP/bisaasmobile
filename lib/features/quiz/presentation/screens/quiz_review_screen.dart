@@ -7,6 +7,7 @@ import '../../../../app/theme/app_radii.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bar.dart';
+import '../../../../shared/widgets/contextual_doubt_sheet.dart';
 import '../../../../shared/widgets/glassmorphic_card.dart';
 import '../../../../shared/widgets/safe_area_scaffold.dart';
 import '../../data/providers/quiz_catalog_providers.dart';
@@ -77,7 +78,12 @@ class QuizReviewScreen extends ConsumerWidget {
             itemBuilder: (context, i) {
               final e = entries[i];
               final isCorrect = e.isCorrect ?? false;
-              return _ReviewCard(index: i + 1, entry: e, isCorrect: isCorrect);
+              return _ReviewCard(
+                index: i + 1,
+                entry: e,
+                isCorrect: isCorrect,
+                attemptId: int.tryParse(attemptId),
+              );
             },
           );
         },
@@ -87,10 +93,16 @@ class QuizReviewScreen extends ConsumerWidget {
 }
 
 class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.index, required this.entry, required this.isCorrect});
+  const _ReviewCard({
+    required this.index,
+    required this.entry,
+    required this.isCorrect,
+    this.attemptId,
+  });
   final int index;
   final AttemptReviewEntry entry;
   final bool isCorrect;
+  final int? attemptId;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +181,22 @@ class _ReviewCard extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () => showContextualDoubtSheet(
+                context,
+                surface: 'quiz_review',
+                questionId: entry.questionId,
+                attemptId: attemptId,
+                studentAnswer: entry.userOptionText ?? entry.userOptionId,
+                questionPreview: entry.body,
+              ),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+              label: Text(isCorrect ? 'Ask AI to Deepen Concept' : 'Ask AI Doubt on Mistake'),
+            ),
+          ),
         ],
       ),
     );

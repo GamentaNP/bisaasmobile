@@ -7,6 +7,7 @@ import 'package:bisaasmobile/app/providers.dart';
 import 'package:bisaasmobile/features/quiz/data/datasources/quiz_remote_data_source.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/widgets/contextual_doubt_sheet.dart';
 import '../../domain/entities/practice.dart';
 import '../controllers/practice_controller.dart';
 import '../practice_session_args.dart';
@@ -505,7 +506,22 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () => showContextualDoubtSheet(
+                      context,
+                      surface: 'practice_session',
+                      questionId: _current.id,
+                      attemptId: int.tryParse(widget.args.attemptId),
+                      studentAnswer: _selected,
+                      questionPreview: _current.questionText,
+                    ),
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                    label: const Text('Stuck? Ask AI Doubt Companion'),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Text(
                   l10n.practiceNoEffectNote,
                   style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),

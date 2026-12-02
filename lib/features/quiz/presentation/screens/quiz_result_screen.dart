@@ -13,6 +13,7 @@ import '../../../../core/analytics/analytics_service.dart';
 import '../../../../core/consent/consent_gate.dart';
 import '../../../../core/logging/app_logger.dart';
 import '../../../../shared/widgets/answer_feedback_lottie.dart';
+import '../../../../shared/widgets/contextual_doubt_sheet.dart';
 import '../../../../shared/widgets/glassmorphic_card.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../../../../shared/widgets/lottie_overlay.dart';
@@ -214,6 +215,9 @@ class QuizResultScreen extends StatelessWidget {
                         questionBody: q.body,
                         isCorrect: result?.isCorrect,
                         skipped: result == null,
+                        questionId: int.tryParse(q.id),
+                        attemptId: int.tryParse(quizState.attemptId ?? ''),
+                        studentAnswer: result?.selectedOptionId,
                       );
                     },
                   ) ??
@@ -340,12 +344,18 @@ class _ReviewTile extends StatelessWidget {
     required this.questionBody,
     required this.isCorrect,
     required this.skipped,
+    this.questionId,
+    this.attemptId,
+    this.studentAnswer,
   });
 
   final int index;
   final String questionBody;
   final bool? isCorrect;
   final bool skipped;
+  final int? questionId;
+  final int? attemptId;
+  final String? studentAnswer;
 
   @override
   Widget build(BuildContext context) {
@@ -399,6 +409,20 @@ class _ReviewTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          if (isCorrect == false || skipped)
+            IconButton(
+              tooltip: 'Ask AI Doubt',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => showContextualDoubtSheet(
+                context,
+                surface: 'quiz_result_review',
+                questionId: questionId,
+                attemptId: attemptId,
+                studentAnswer: studentAnswer,
+                questionPreview: questionBody,
+              ),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.brand),
+            ),
           Icon(statusIcon, color: statusColor, size: 20),
         ],
       ),

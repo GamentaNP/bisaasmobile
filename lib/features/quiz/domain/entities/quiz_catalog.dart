@@ -57,6 +57,7 @@ class QuestionCount {
 class AttemptReviewEntry {
   const AttemptReviewEntry({
     required this.body,
+    this.questionId,
     this.userOptionId,
     this.correctOptionId,
     this.userOptionText,
@@ -69,6 +70,7 @@ class AttemptReviewEntry {
   });
 
   final String body;
+  final int? questionId;
   final String? userOptionId;
   final String? correctOptionId;
   final String? userOptionText;

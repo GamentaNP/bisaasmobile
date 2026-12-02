@@ -74,6 +74,7 @@ class AttemptReviewDto {
 class AttemptReviewEntryDto {
   const AttemptReviewEntryDto({
     required this.body,
+    this.questionId,
     this.userOptionId,
     this.correctOptionId,
     this.userOptionText,
@@ -86,6 +87,7 @@ class AttemptReviewEntryDto {
   });
 
   final String body;
+  final int? questionId;
   final String? userOptionId;
   final String? correctOptionId;
   final String? userOptionText;
@@ -100,8 +102,12 @@ class AttemptReviewEntryDto {
   final bool? isSkipped;
 
   factory AttemptReviewEntryDto.fromJson(Map<String, dynamic> j) {
+    final nestedQ = j['question'];
     return AttemptReviewEntryDto(
-      body: (j['body'] ?? j['question'] ?? j['question_text'] ?? '').toString(),
+      body: (j['body'] ?? j['question_text'] ?? (nestedQ is Map ? nestedQ['body'] ?? nestedQ['question_text'] : null) ?? j['question'] ?? '').toString(),
+      questionId: wireInt(
+        j['question_id'] ?? (nestedQ is Map ? nestedQ['id'] : null),
+      ),
       userOptionId: j['user_option_id']?.toString() ??
           j['given_answer']?.toString() ??
           j['selected_option_id']?.toString(),
@@ -119,6 +125,7 @@ class AttemptReviewEntryDto {
 
   AttemptReviewEntry toDomain() => AttemptReviewEntry(
         body: body,
+        questionId: questionId,
         userOptionId: userOptionId,
         correctOptionId: correctOptionId,
         userOptionText: userOptionText,
