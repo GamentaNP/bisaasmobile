@@ -40,6 +40,19 @@ jobs:
       # for exactly that.
       - run: python3 tool/audit_translations.py
 
+  build-web:
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.2'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build web --release --dart-define=ENV=prod --dart-define-from-file=dart_defines/production.json
+
   # The device-test harness is its own package (it needs `integration_test`,
   # whose Android plugin would otherwise pull Espresso into the release AAB).
   # It is analyzed here so a broken device test cannot land silently; the

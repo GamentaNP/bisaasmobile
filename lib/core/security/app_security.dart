@@ -16,7 +16,6 @@
 library;
 
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:freerasp/freerasp.dart';
@@ -77,7 +76,7 @@ class AppSecurity {
     _initialized = true;
 
     // freeRASP only runs on Android and iOS.
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) {
+    if (kIsWeb || !(defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
       AppLogger.i('AppSecurity: freeRASP skipped (non-mobile platform)');
       return;
     }
@@ -195,13 +194,13 @@ class AppSecurity {
     final signingHash = effective(_androidSigningHash);
     final iosTeamId = effective(_iosTeamId);
 
-    if (Platform.isAndroid && signingHash == null) {
+    if (defaultTargetPlatform == TargetPlatform.android && signingHash == null) {
       AppLogger.w(
         'AppSecurity: SIGNING_CERT_HASH is missing or a placeholder — '
         'Android runs WITHOUT freeRASP in this build',
       );
     }
-    if (Platform.isIOS && iosTeamId == null) {
+    if (defaultTargetPlatform == TargetPlatform.iOS && iosTeamId == null) {
       AppLogger.w(
         'AppSecurity: IOS_TEAM_ID is missing or a placeholder — '
         'iOS runs WITHOUT freeRASP in this build. Fill dart_defines/ '
@@ -211,7 +210,7 @@ class AppSecurity {
 
     // Android config requires a signing hash.
     AndroidConfig? androidConfig;
-    if (Platform.isAndroid && signingHash != null) {
+    if (defaultTargetPlatform == TargetPlatform.android && signingHash != null) {
       androidConfig = AndroidConfig(
         packageName: _androidPackageName,
         signingCertHashes: [signingHash],
@@ -223,7 +222,7 @@ class AppSecurity {
 
     // iOS config requires teamId.
     IOSConfig? iosConfig;
-    if (Platform.isIOS && iosTeamId != null) {
+    if (defaultTargetPlatform == TargetPlatform.iOS && iosTeamId != null) {
       iosConfig = IOSConfig(
         bundleIds: [_iosBundleId],
         teamId: iosTeamId,

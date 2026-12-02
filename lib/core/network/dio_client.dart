@@ -2,19 +2,14 @@
 /// Honors `docs/MOBILE_API_INTEGRATION_GUIDE.md:5` header + error contract.
 library;
 
-import 'dart:io' show HttpClient;
-
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
 import '../config/api_config.dart';
-import '../config/env.dart';
 import '../security/tenant_store.dart';
 import '../security/token_manager.dart';
 import 'auth_interceptor.dart';
-import 'certificate_pinning.dart';
 import 'device_risk_interceptor.dart';
 import 'install_identity_interceptor.dart';
 import 'logging_interceptor.dart';
@@ -26,6 +21,8 @@ import 'response_cache_interceptor.dart';
 import 'response_cache_store.dart';
 import 'retry_interceptor.dart';
 import 'tenant_interceptor.dart';
+import 'tls_policy_stub.dart'
+    if (dart.library.io) 'tls_policy_io.dart';
 
 class DioClient {
   DioClient._(this.dio, this.reachability, this._cache);
@@ -91,7 +88,7 @@ class DioClient {
           validateStatus: (s) => s != null && s >= 200 && s < 300,
         ),
       );
-      _applyTlsPolicy(revalidator);
+      applyTlsPolicy(revalidator);
       // Background revalidation is still a network call: it must carry and log
       // a request id, or a stale-cache refresh is invisible in support logs.
       revalidator.interceptors.add(RequestIdInterceptor());
@@ -153,63 +150,10 @@ class DioClient {
         ),
     ]);
 
-    _applyTlsPolicy(dio);
+    applyTlsPolicy(dio);
 
     _instance = DioClient._(dio, reachability, cacheInterceptor);
     return _instance!;
-  }
-
-  /// TLS policy — native only (web uses browser trust). Applied to every
-  /// client this class creates, including the cache revalidator.
-  static void _applyTlsPolicy(Dio client) {
-    if (kIsWeb) return;
-    final adapter = client.httpClientAdapter as IOHttpClientAdapter;
-    // Debug mode is required as well as the dev flavor: a release build that
-    // forgets `--dart-define=ENV=prod` must never relax certificate checks.
-    if (kDebugMode && currentEnv().isDev) {
-      // Laragon dev cert is self-signed → allow for the dev hosts only.
-      // Physical device needs LAN IP (192.168.x.x) via adb reverse / Wi-Fi.
-      final allowedHosts = _devCertificateHosts();
-      adapter.createHttpClient = () {
-        final c = HttpClient();
-        c.badCertificateCallback = (cert, host, port) =>
-            _isDevHost(host, allowedHosts);
-        return c;
-      };
-    } else {
-      // Prod/staging: pin when pins are configured; no pins → standard validation.
-      CertificatePinning.apply(
-        adapter,
-        host: Uri.parse(ApiConfig.baseUrl).host,
-      );
-    }
-  }
-
-  /// Hosts whose self-signed certificates are tolerated in debug dev builds.
-  /// Includes the configured base URL host so an `API_HOST` override still works.
-  static Set<String> _devCertificateHosts() =>
-      {
-          'bisaas.test',
-          '10.0.2.2',
-          'localhost',
-          '127.0.0.1',
-          Uri.parse(ApiConfig.baseUrl).host,
-        }
-        // A production host is never a development host, even when a debug
-        // build is pointed at it with `--dart-define=API_HOST=…`. Accepting a
-        // self-signed certificate for `lovemcq.com` would hand anyone who can
-        // intercept the connection a working MITM against the live API.
-        ..removeWhere((h) => CertificatePinning.productionHosts.contains(h))
-        ..removeWhere((h) => h.isEmpty);
-
-  /// Private LAN addresses are allowed so a physical device on Wi-Fi can reach
-  /// the Laragon host; everything else is rejected even in debug.
-  static bool _isDevHost(String host, Set<String> allowed) {
-    if (allowed.contains(host)) return true;
-
-    return host.startsWith('192.168.') ||
-        host.startsWith('10.0.') ||
-        host.startsWith('172.16.');
   }
 
   /// Update Accept-Language without recreating Dio.
