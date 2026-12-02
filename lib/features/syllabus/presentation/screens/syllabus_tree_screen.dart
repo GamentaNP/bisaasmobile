@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../app/localization/l10n.dart';
 import '../../../../app/localization/locale_controller.dart';
 import '../../../../app/providers.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -154,7 +155,17 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
         _Summary(tree: tree),
-        if (state.blueprints.isNotEmpty)
+        if (state.blueprintError != null)
+          _BlueprintError(
+            message: state.blueprintError!,
+            onRetry: () => ref
+                .read(
+                  syllabusTreeControllerProvider(widget.versionPublicId)
+                      .notifier,
+                )
+                .load(widget.versionPublicId, force: true),
+          )
+        else if (state.blueprints.isNotEmpty)
           _BlueprintPanel(blueprints: state.blueprints),
         const Divider(height: 1),
         for (final node in tree.nodes)
@@ -230,6 +241,27 @@ class _Stat extends StatelessWidget {
         Text(value, style: theme.textTheme.titleLarge),
         Text(label, style: theme.textTheme.labelSmall),
       ],
+    );
+  }
+}
+
+/// Non-fatal blueprint-panel failure: the tree stays usable, and the panel is
+/// never silently rendered as "no blueprints".
+class _BlueprintError extends StatelessWidget {
+  const _BlueprintError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(Icons.error_outline_rounded, color: AppColors.wrongRed),
+      title: Text(message),
+      trailing: TextButton(
+        onPressed: onRetry,
+        child: Text(appL10n().retry),
+      ),
     );
   }
 }

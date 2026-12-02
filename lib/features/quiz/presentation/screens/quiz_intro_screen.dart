@@ -163,7 +163,9 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(l10n.quizIntroLoadFailed(snap.error.toString()), textAlign: TextAlign.center),
+                // Never surface a raw exception name to the reader; the detail
+                // goes to the logger, the UI gets localized copy.
+                child: Text(l10n.quizIntroLoadFailed(l10n.error), textAlign: TextAlign.center),
               ),
             );
           }

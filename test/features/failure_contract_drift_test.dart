@@ -305,7 +305,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('ContractViolation'), findsOneWidget);
+      // The failure must be visible and localized, never a raw exception name.
+      expect(find.textContaining('ContractViolation'), findsNothing);
+      expect(find.textContaining('Failed to load quiz'), findsOneWidget);
     });
   });
 }

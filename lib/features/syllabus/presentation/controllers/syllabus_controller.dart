@@ -57,6 +57,7 @@ class SyllabusTreeState {
     this.isLoading = false,
     this.tree,
     this.blueprints = const [],
+    this.blueprintError,
     this.error,
     this.depth = 2,
   });
@@ -68,6 +69,10 @@ class SyllabusTreeState {
   /// two answer different questions about the same version: the tree is what to
   /// study, the blueprint is how the paper is marked.
   final List<SyllabusBlueprint> blueprints;
+
+  /// Non-fatal blueprint-panel failure. Kept separate from [error] so the tree
+  /// still renders, but an outage is never shown as "this paper has none".
+  final String? blueprintError;
   final String? error;
 
   /// Depth currently loaded, so "show more levels" widens the request instead of
@@ -80,6 +85,8 @@ class SyllabusTreeState {
     bool? isLoading,
     SyllabusTree? tree,
     List<SyllabusBlueprint>? blueprints,
+    String? blueprintError,
+    bool clearBlueprintError = false,
     String? error,
     bool clearError = false,
     int? depth,
@@ -88,6 +95,7 @@ class SyllabusTreeState {
       isLoading: isLoading ?? this.isLoading,
       tree: tree ?? this.tree,
       blueprints: blueprints ?? this.blueprints,
+      blueprintError: clearBlueprintError ? null : (blueprintError ?? this.blueprintError),
       error: clearError ? null : (error ?? this.error),
       depth: depth ?? this.depth,
     );
@@ -170,7 +178,12 @@ class SyllabusTreeController extends Notifier<SyllabusTreeState> {
     if (_inFlight) return;
     if (!force && _loadedFor == publicId && state.tree != null) return;
     _inFlight = true;
-    state = state.copyWith(isLoading: true, clearError: true, depth: depth ?? state.depth);
+    state = state.copyWith(
+      isLoading: true,
+      clearError: true,
+      clearBlueprintError: true,
+      depth: depth ?? state.depth,
+    );
     try {
       final tree = await _repo.getTree(publicId, depth: depth);
       _loadedFor = publicId;
@@ -184,6 +197,11 @@ class SyllabusTreeController extends Notifier<SyllabusTreeState> {
         }
       } catch (e) {
         AppLogger.w('syllabus blueprints unavailable for $publicId: $e');
+        if (_loadedFor == publicId) {
+          // Surface the failure on the panel instead of rendering an outage as
+          // "this paper has no blueprints".
+          state = state.copyWith(blueprintError: appL10n().error);
+        }
       }
     } catch (e, st) {
       AppLogger.w('syllabus tree failed for $publicId: $e');

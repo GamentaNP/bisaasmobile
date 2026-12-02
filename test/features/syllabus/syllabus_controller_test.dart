@@ -236,9 +236,9 @@ void main() {
       expect(s.blueprints.single.paperCode, 'I');
     });
 
-    test('a blueprint failure does not blank the tree', () async {
-      // The user came for the tree. A missing blueprint panel is a smaller problem
-      // than an error screen.
+    test('a blueprint failure does not blank the tree, but is surfaced', () async {
+      // The user came for the tree, so the tree stays. The panel must not lie
+      // by rendering the outage as "this paper has no blueprints".
       final c = containerWith();
       when(() => remote.getBlueprints(any())).thenThrow(StateError('boom'));
       c.read(syllabusTreeControllerProvider(id));
@@ -246,6 +246,7 @@ void main() {
       final s = c.read(syllabusTreeControllerProvider(id));
       expect(s.tree, isNotNull);
       expect(s.error, isNull);
+      expect(s.blueprintError, isNotNull);
       expect(s.blueprints, isEmpty);
     });
 
