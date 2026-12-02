@@ -81,11 +81,8 @@ class TenantInterceptor extends Interceptor {
   /// The tenant refusal this error represents, if any — plus the id the
   /// server named in `error.details.tenant_id` (a display diagnostic only).
   ///
-  /// Reads the already-mapped [ApiException] when present. `AuthInterceptor`
-  /// maps JSON error bodies, but interceptor `onError` runs in reverse order:
-  /// this one sits after auth on the request path, so on the way out it runs
-  /// *before* auth has mapped the body. Both shapes therefore have to be
-  /// understood.
+  /// Reads the mapped [ApiException] when present, or a raw error envelope
+  /// when this interceptor is used without `AuthInterceptor`.
   ({TenantFailure kind, int? tenantId})? _failureOf(DioException err) {
     final mapped = err.error;
     ApiException? exception;

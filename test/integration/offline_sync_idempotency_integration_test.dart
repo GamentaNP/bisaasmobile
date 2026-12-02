@@ -79,6 +79,7 @@ void main() {
     queue: queue,
     dio: dioWithAuth(api),
     connectivity: connectivity,
+    currentTenant: () async => 42,
   );
 
   Future<List<SyncQueueData>> rows() => db.select(db.syncQueue).get();
@@ -101,6 +102,7 @@ void main() {
         calculatorSlug: 'bmr',
         inputs: const <String, dynamic>{'weight_kg': 70},
         result: const <String, dynamic>{'bmi': 24.5},
+        tenantId: 42,
       );
       final key = (await rows()).single.idempotencyKey!;
 
@@ -140,6 +142,7 @@ void main() {
         domain: 'civil',
         inputs: const <String, dynamic>{'a': 1},
         result: const <String, dynamic>{'b': 2},
+        tenantId: 42,
       );
       final manager = managerFor(api);
 
@@ -167,6 +170,7 @@ void main() {
         calculatorSlug: 'bmr',
         inputs: const <String, dynamic>{'weight_kg': 70},
         result: const <String, dynamic>{'bmi': 24.5},
+        tenantId: 42,
       );
 
       final dio = dioFor(api)
@@ -176,6 +180,7 @@ void main() {
         queue: queue,
         dio: dio,
         connectivity: connectivity,
+        currentTenant: () async => 42,
       );
 
       await manager.syncNow();
@@ -195,6 +200,7 @@ void main() {
         domain: 'civil',
         inputs: const <String, dynamic>{'a': 1},
         result: const <String, dynamic>{'b': 2},
+        tenantId: 42,
       );
       final key = (await rows()).single.idempotencyKey!;
       final manager = managerFor(api);
@@ -241,6 +247,7 @@ void main() {
         domain: 'civil',
         inputs: const <String, dynamic>{'a': 1},
         result: const <String, dynamic>{'b': 2},
+        tenantId: 42,
       );
       final key = (await rows()).single.idempotencyKey!;
 
@@ -273,6 +280,7 @@ void main() {
         domain: 'civil',
         inputs: const <String, dynamic>{'a': 1},
         result: const <String, dynamic>{'b': 2},
+        tenantId: 42,
       );
       final key = (await rows()).single.idempotencyKey!;
       final manager = managerFor(api);
@@ -287,30 +295,37 @@ void main() {
     });
   });
 
-  test('a row minted under another tenant is dropped, never replayed', () async {
-    final api = FakeApi(<String, FakeRoute>{})
-      ..on(
-        'PUT',
-        '/calculation-snapshots',
-        FakeRoute.ok(<String, dynamic>{'ok': true}),
+  test(
+    'a row minted under another tenant is dropped, never replayed',
+    () async {
+      final api = FakeApi(<String, FakeRoute>{})
+        ..on(
+          'PUT',
+          '/calculation-snapshots',
+          FakeRoute.ok(<String, dynamic>{'ok': true}),
+        );
+
+      await queue.enqueueSnapshot(
+        domain: 'civil',
+        inputs: const <String, dynamic>{'a': 1},
+        result: const <String, dynamic>{'b': 2},
+        tenantId: 7,
+      );
+      final manager = SyncManager(
+        queue: queue,
+        dio: dioWithAuth(api),
+        connectivity: connectivity,
+        currentTenant: () async => 3,
       );
 
-    await queue.enqueueSnapshot(
-      domain: 'civil',
-      inputs: const <String, dynamic>{'a': 1},
-      result: const <String, dynamic>{'b': 2},
-      tenantId: 7,
-    );
-    final manager = SyncManager(
-      queue: queue,
-      dio: dioWithAuth(api),
-      connectivity: connectivity,
-      currentTenant: () async => 3,
-    );
+      await manager.syncNow();
 
-    await manager.syncNow();
-
-    expect(api.requests, isEmpty, reason: 'a cross-tenant replay is forbidden');
-    expect(await rows(), isEmpty);
-  });
+      expect(
+        api.requests,
+        isEmpty,
+        reason: 'a cross-tenant replay is forbidden',
+      );
+      expect(await rows(), isEmpty);
+    },
+  );
 }

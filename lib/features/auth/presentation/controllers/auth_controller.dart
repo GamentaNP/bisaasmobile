@@ -1,6 +1,9 @@
 import 'package:bisaasmobile/shared/utils/debug_stack.dart';
+
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../app/providers.dart' show dioProvider, pushServiceProvider;
 import '../../../../core/logging/app_logger.dart';
 import '../../../../core/network/api_exception.dart';
@@ -51,8 +54,9 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 ///
 /// A provider whose client id was never compiled in is hidden rather than
 /// offered as a disabled control.
-final socialProvidersAvailableProvider =
-    FutureProvider<Set<SocialProvider>>((ref) async {
+final socialProvidersAvailableProvider = FutureProvider<Set<SocialProvider>>((
+  ref,
+) async {
   final gateway = ref.watch(socialSignInGatewayProvider);
   final available = <SocialProvider>{};
   for (final provider in SocialProvider.values) {
@@ -105,7 +109,7 @@ class AuthNotifier extends AsyncNotifier<User?> {
     }
   }
 
-  Future<void> register({
+  Future<bool> register({
     required String name,
     required String email,
     required String password,
@@ -136,6 +140,7 @@ class AuthNotifier extends AsyncNotifier<User?> {
       }
       throw Exception(err.toString());
     }
+    return state.value != null;
   }
 
   Future<void> logout() async {
@@ -256,8 +261,9 @@ class AuthNotifier extends AsyncNotifier<User?> {
   }
 }
 
-final authControllerProvider =
-    AsyncNotifierProvider<AuthNotifier, User?>(AuthNotifier.new);
+final authControllerProvider = AsyncNotifierProvider<AuthNotifier, User?>(
+  AuthNotifier.new,
+);
 
 /// Whether the account needs its email address verified.
 ///
@@ -268,8 +274,8 @@ final authControllerProvider =
 /// with a bare "Forbidden".
 final emailVerificationRequiredProvider =
     NotifierProvider<EmailVerificationNotifier, bool>(
-  EmailVerificationNotifier.new,
-);
+      EmailVerificationNotifier.new,
+    );
 
 class EmailVerificationNotifier extends Notifier<bool> {
   @override
@@ -281,7 +287,8 @@ class EmailVerificationNotifier extends Notifier<bool> {
 
   /// Raises the flag when [error] is the server's unverified-account code.
   void observe(Object? error) {
-    if (error is ApiException && error.code == ApiErrorCode.authEmailUnverified) {
+    if (error is ApiException &&
+        error.code == ApiErrorCode.authEmailUnverified) {
       requireVerification();
     }
   }

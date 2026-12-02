@@ -29,7 +29,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_api.dart';
 
-Map<String, dynamic> _authPayload({String token = 'pat-123'}) => <String, dynamic>{
+Map<String, dynamic> _authPayload({String token = 'pat-123'}) =>
+    <String, dynamic>{
       'token': token,
       'token_type': 'Bearer',
       'expires_at': '2026-11-01T00:00:00+00:00',
@@ -64,25 +65,28 @@ void main() {
       expect(body['device_name'], 'Redmi 6A');
     });
 
-    test('a rejected password carries the server error, not a generic one', () async {
-      final api = FakeApi(<String, FakeRoute>{});
-      api.on(
-        'POST',
-        '/auth/login',
-        FakeRoute.error(422, 'VALIDATION_ERROR', 'The email is not valid.'),
-      );
+    test(
+      'a rejected password carries the server error, not a generic one',
+      () async {
+        final api = FakeApi(<String, FakeRoute>{});
+        api.on(
+          'POST',
+          '/auth/login',
+          FakeRoute.error(422, 'VALIDATION_ERROR', 'The email is not valid.'),
+        );
 
-      final remote = AuthRemoteDataSource(dioFor(api));
+        final remote = AuthRemoteDataSource(dioFor(api));
 
-      await expectLater(
-        remote.login(email: 'nope', password: 'x', deviceName: 'd'),
-        throwsA(
-          isA<ApiException>()
-              .having((e) => e.statusCode, 'statusCode', 422)
-              .having((e) => e.code, 'code', ApiErrorCode.validationError),
-        ),
-      );
-    });
+        await expectLater(
+          remote.login(email: 'nope', password: 'x', deviceName: 'd'),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.statusCode, 'statusCode', 422)
+                .having((e) => e.code, 'code', ApiErrorCode.validationError),
+          ),
+        );
+      },
+    );
 
     test('a 2xx with no data is a failure, not an empty session', () async {
       // The envelope says `success: true` but carries no session. Treating
@@ -109,6 +113,31 @@ void main() {
   });
 
   group('the registration contract', () {
+    test('a verification-required registration has no token', () async {
+      final api = FakeApi(<String, FakeRoute>{})
+        ..on(
+          'POST',
+          '/auth/register',
+          FakeRoute.ok({
+            'token': null,
+            'token_type': null,
+            'expires_at': null,
+            'user': {'id': 7, 'name': 'Bishwo', 'email': 'a@b.test'},
+          }),
+        );
+
+      final response = await AuthRemoteDataSource(dioFor(api)).register(
+        name: 'Bishwo',
+        email: 'a@b.test',
+        password: 'secret123',
+        passwordConfirmation: 'secret123',
+        deviceName: 'phone',
+      );
+
+      expect(response.token, isNull);
+      expect(response.user?.email, 'a@b.test');
+    });
+
     test('the confirmation is sent snake_case', () async {
       final api = FakeApi(<String, FakeRoute>{});
       api.on('POST', '/auth/register', FakeRoute.ok(_authPayload()));
@@ -137,7 +166,11 @@ void main() {
   group('the refresh contract', () {
     test('the device name travels in the header', () async {
       final api = FakeApi(<String, FakeRoute>{});
-      api.on('POST', '/auth/refresh', FakeRoute.ok(_authPayload(token: 'pat-rotated')));
+      api.on(
+        'POST',
+        '/auth/refresh',
+        FakeRoute.ok(_authPayload(token: 'pat-rotated')),
+      );
 
       final remote = AuthRemoteDataSource(dioFor(api));
       final response = await remote.refresh(deviceName: 'Redmi 6A');
@@ -216,24 +249,30 @@ void main() {
       expect(api.jsonBodyOf(0)['id_token'], 'goog-id-token');
     });
 
-    test('the Apple name is forwarded only when the platform gave one', () async {
-      final api = FakeApi(<String, FakeRoute>{});
-      api.on('POST', '/auth/social/apple', FakeRoute.ok(_authPayload()));
+    test(
+      'the Apple name is forwarded only when the platform gave one',
+      () async {
+        final api = FakeApi(<String, FakeRoute>{});
+        api.on('POST', '/auth/social/apple', FakeRoute.ok(_authPayload()));
 
-      final remote = AuthRemoteDataSource(dioFor(api));
+        final remote = AuthRemoteDataSource(dioFor(api));
 
-      await remote.loginWithApple(idToken: 'apple-id-token', name: 'Bishwo K');
-      expect(api.jsonBodyOf(0)['name'], 'Bishwo K');
+        await remote.loginWithApple(
+          idToken: 'apple-id-token',
+          name: 'Bishwo K',
+        );
+        expect(api.jsonBodyOf(0)['name'], 'Bishwo K');
 
-      // Apple returns the name only on the very first authorisation, so the
-      // field is usually absent.
-      await remote.loginWithApple(idToken: 'apple-id-token');
-      expect(api.jsonBodyOf(1).containsKey('name'), isFalse);
+        // Apple returns the name only on the very first authorisation, so the
+        // field is usually absent.
+        await remote.loginWithApple(idToken: 'apple-id-token');
+        expect(api.jsonBodyOf(1).containsKey('name'), isFalse);
 
-      // A blank name is not a name.
-      await remote.loginWithApple(idToken: 'apple-id-token', name: '   ');
-      expect(api.jsonBodyOf(2).containsKey('name'), isFalse);
-    });
+        // A blank name is not a name.
+        await remote.loginWithApple(idToken: 'apple-id-token', name: '   ');
+        expect(api.jsonBodyOf(2).containsKey('name'), isFalse);
+      },
+    );
 
     test('a rejected social token is reported as a social failure', () async {
       final api = FakeApi(<String, FakeRoute>{});
@@ -255,7 +294,11 @@ void main() {
   group('the password-recovery contract', () {
     test('the forgot-password request carries the email', () async {
       final api = FakeApi(<String, FakeRoute>{});
-      api.on('POST', '/auth/forgot-password', FakeRoute.ok(<String, dynamic>{}));
+      api.on(
+        'POST',
+        '/auth/forgot-password',
+        FakeRoute.ok(<String, dynamic>{}),
+      );
 
       final remote = AuthRemoteDataSource(dioFor(api));
       await remote.forgotPassword(email: 'a@b.test');
@@ -263,24 +306,31 @@ void main() {
       expect(api.jsonBodyOf(0)['email'], 'a@b.test');
     });
 
-    test('a reset sends the token, the email and both password fields', () async {
-      final api = FakeApi(<String, FakeRoute>{});
-      api.on('POST', '/auth/reset-password', FakeRoute.ok(<String, dynamic>{}));
+    test(
+      'a reset sends the token, the email and both password fields',
+      () async {
+        final api = FakeApi(<String, FakeRoute>{});
+        api.on(
+          'POST',
+          '/auth/reset-password',
+          FakeRoute.ok(<String, dynamic>{}),
+        );
 
-      final remote = AuthRemoteDataSource(dioFor(api));
-      await remote.resetPassword(
-        token: 'tok-123',
-        email: 'a@b.test',
-        password: 'secret123',
-        passwordConfirmation: 'secret123',
-      );
+        final remote = AuthRemoteDataSource(dioFor(api));
+        await remote.resetPassword(
+          token: 'tok-123',
+          email: 'a@b.test',
+          password: 'secret123',
+          passwordConfirmation: 'secret123',
+        );
 
-      final body = api.jsonBodyOf(0);
-      expect(body['token'], 'tok-123');
-      expect(body['email'], 'a@b.test');
-      expect(body['password'], 'secret123');
-      expect(body['password_confirmation'], 'secret123');
-    });
+        final body = api.jsonBodyOf(0);
+        expect(body['token'], 'tok-123');
+        expect(body['email'], 'a@b.test');
+        expect(body['password'], 'secret123');
+        expect(body['password_confirmation'], 'secret123');
+      },
+    );
 
     test('a bad reset token is a 422, not a 401', () async {
       // The broker reports `passwords.user` that way, and the client must
@@ -309,7 +359,11 @@ void main() {
 
     test('a change carries the current password as well', () async {
       final api = FakeApi(<String, FakeRoute>{});
-      api.on('POST', '/auth/change-password', FakeRoute.ok(<String, dynamic>{}));
+      api.on(
+        'POST',
+        '/auth/change-password',
+        FakeRoute.ok(<String, dynamic>{}),
+      );
 
       final remote = AuthRemoteDataSource(dioFor(api));
       await remote.changePassword(

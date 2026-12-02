@@ -13,7 +13,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// leave the user on a protected screen until the next navigation.
 class TokenManager extends ChangeNotifier {
   TokenManager({FlutterSecureStorage? storage})
-      : _s = storage ?? const FlutterSecureStorage();
+    : _s = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _s;
 
@@ -22,6 +22,10 @@ class TokenManager extends ChangeNotifier {
   /// low-end devices. Kept in lockstep by [persist] and [clear] (including
   /// refresh rotation, which calls [persist]).
   String? _cachedToken;
+  int _sessionRevision = 0;
+  Future<void> _mutations = Future<void>.value();
+
+  int get sessionRevision => _sessionRevision;
 
   /// The app-wide instance — lazily created on first access, reused by the
   /// auth feature, router and interceptor chain so there is exactly one
@@ -51,35 +55,94 @@ class TokenManager extends ChangeNotifier {
   }
 
   Future<String?> readToken() async {
+    final revision = _sessionRevision;
+    await _mutations;
+    if (revision != _sessionRevision) return readToken();
     if (_cachedToken != null) return _cachedToken;
     final stored = await _s.read(key: _kToken);
+    if (revision != _sessionRevision) return readToken();
     if (stored != null && stored.isNotEmpty) _cachedToken = stored;
     return stored;
   }
+
   Future<String?> readExpiresAt() => _s.read(key: _kExpiresAt);
   Future<String?> readDeviceName() => _s.read(key: _kDeviceName);
 
-  /// Persist after login/register/refresh (refresh is single-use rotation — caller must call atomically).
+  /// Persists a new session, serialized with other token mutations.
   Future<void> persist({
     required String token,
     String? expiresAt,
     String? deviceName,
-  }) async {
-    await _s.write(key: _kToken, value: token);
-    _cachedToken = token;
-    if (expiresAt != null) await _s.write(key: _kExpiresAt, value: expiresAt);
-    if (deviceName != null) await _s.write(key: _kDeviceName, value: deviceName);
-    notifyListeners();
+  }) {
+    final revision = ++_sessionRevision;
+    return _serialize(() async {
+      await _writeSession(token, expiresAt, deviceName);
+      if (revision == _sessionRevision) {
+        _cachedToken = token;
+        notifyListeners();
+      }
+    });
   }
 
-  Future<void> setDeviceName(String name) => _s.write(key: _kDeviceName, value: name);
+  /// Persists a rotated token only while the original session is still current.
+  Future<bool> persistRotatedIfCurrent({
+    required int revision,
+    required String token,
+    String? expiresAt,
+    String? deviceName,
+  }) {
+    return _serialize(() async {
+      if (revision != _sessionRevision) return false;
+      await _writeSession(token, expiresAt, deviceName);
+      if (revision != _sessionRevision) return false;
+      _sessionRevision++;
+      _cachedToken = token;
+      notifyListeners();
+      return true;
+    });
+  }
 
-  Future<void> clear() async {
+  Future<bool> clearIfCurrent(int revision) async {
+    if (revision != _sessionRevision) return false;
+    await clear();
+    return true;
+  }
+
+  Future<void> _writeSession(
+    String token,
+    String? expiresAt,
+    String? deviceName,
+  ) async {
+    await _s.write(key: _kToken, value: token);
+    if (expiresAt != null) {
+      await _s.write(key: _kExpiresAt, value: expiresAt);
+    } else {
+      await _s.delete(key: _kExpiresAt);
+    }
+    if (deviceName != null)
+      await _s.write(key: _kDeviceName, value: deviceName);
+  }
+
+  Future<T> _serialize<T>(Future<T> Function() operation) {
+    final result = _mutations.then((_) => operation());
+    _mutations = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace __) {},
+    );
+    return result;
+  }
+
+  Future<void> setDeviceName(String name) =>
+      _s.write(key: _kDeviceName, value: name);
+
+  Future<void> clear() {
+    final revision = ++_sessionRevision;
     _cachedToken = null;
-    await _s.delete(key: _kToken);
-    await _s.delete(key: _kExpiresAt);
-    // keep deviceName — stable per install
-    notifyListeners();
+    return _serialize(() async {
+      await _s.delete(key: _kToken);
+      await _s.delete(key: _kExpiresAt);
+      if (revision == _sessionRevision) notifyListeners();
+    });
   }
 
   /// True when `expires_at` is < 7 days away (or missing and caller wants proactive check).

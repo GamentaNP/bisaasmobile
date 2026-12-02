@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../errors/error_reporter.dart';
 import '../logging/app_logger.dart';
 import '../security/token_manager.dart';
+import 'auth_interceptor.dart';
 
 /// Proactively refreshes token when 401 / token-expired.
 /// Single-flight: concurrent 401s share one refresh future.
@@ -18,20 +19,34 @@ class RefreshInterceptor extends Interceptor {
   final Dio _dio;
 
   bool _isRefreshing = false;
+  int? _refreshRevision;
   final List<({RequestOptions opts, ErrorInterceptorHandler handler})> _queue =
       [];
 
   @override
-  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     final status = err.response?.statusCode;
     final opts = err.requestOptions;
     final isAuth = status == 401;
-    final isRefreshCall = opts.path.contains('/auth/refresh') ||
-        opts.path.contains('/auth/login');
+    final isAuthEntryPoint =
+        opts.path.contains('/auth/refresh') ||
+        opts.path.contains('/auth/login') ||
+        opts.path.contains('/auth/register') ||
+        opts.path.contains('/auth/social/') ||
+        opts.path.contains('/auth/forgot-password') ||
+        opts.path.contains('/auth/reset-password');
+    final authorization = opts.headers['Authorization'];
+    final hasBearer =
+        authorization is String &&
+        authorization.startsWith('Bearer ') &&
+        authorization.length > 'Bearer '.length;
     // Replays already carry the freshly rotated token — never re-refresh them.
     final isReplay = opts.extra['skipAuthRefresh'] == true;
 
-    if (!isAuth || isRefreshCall || isReplay) {
+    if (!isAuth || isAuthEntryPoint || isReplay || !hasBearer) {
       handler.next(err);
       return;
     }
@@ -39,7 +54,7 @@ class RefreshInterceptor extends Interceptor {
     // Queue while another refresh is in-flight. Bound the queue so a cold
     // start with dozens of 401s cannot monopolise the client indefinitely.
     if (_isRefreshing) {
-      if (_queue.length >= 20) {
+      if (_queue.length >= 20 || _refreshRevision != _tokens.sessionRevision) {
         handler.next(err);
         return;
       }
@@ -48,7 +63,15 @@ class RefreshInterceptor extends Interceptor {
     }
 
     _isRefreshing = true;
+    final revision = _tokens.sessionRevision;
+    _refreshRevision = revision;
     try {
+      final currentToken = await _tokens.readToken();
+      if (revision != _tokens.sessionRevision ||
+          authorization.substring('Bearer '.length) != currentToken) {
+        _failQueued(err, handler);
+        return;
+      }
       AppLogger.i('401 detected → refreshing token');
       final deviceName = await _tokens.readDeviceName();
       final res = await _dio.post<Map<String, dynamic>>(
@@ -65,8 +88,8 @@ class RefreshInterceptor extends Interceptor {
       // others {token, expires_at} at the top level. Never crash on shape drift.
       final data = body is Map<String, dynamic>
           ? (body['data'] is Map<String, dynamic>
-              ? body['data'] as Map<String, dynamic>
-              : body)
+                ? body['data'] as Map<String, dynamic>
+                : body)
           : null;
       final token = data?['token'] as String?;
       final expiresAt = data?['expires_at'] as String?;
@@ -74,24 +97,36 @@ class RefreshInterceptor extends Interceptor {
         throw StateError('refresh response missing token');
       }
 
-      await _tokens.persist(token: token, expiresAt: expiresAt);
+      final saved = await _tokens.persistRotatedIfCurrent(
+        revision: revision,
+        token: token,
+        expiresAt: expiresAt,
+      );
+      if (!saved) {
+        _failQueued(err, handler);
+        return;
+      }
+      final rotatedRevision = _tokens.sessionRevision;
+      _refreshRevision = rotatedRevision;
       AppLogger.i('Token refreshed; retrying ${opts.path}');
 
       // Everything below is request replay, NOT refresh. A 500 or timeout on
       // replay must surface as that request's error — never clear a session
       // whose rotation just succeeded.
-      await _replay(opts, token, handler);
-      final queued = List<
-              ({RequestOptions opts, ErrorInterceptorHandler handler})>.from(
-          _queue);
-      _queue.clear();
-      // Replays are independent: run them concurrently instead of serially.
-      await Future.wait(
-        queued.map((q) => _replayQueued(q, token)),
-      );
+      await _replay(opts, token, rotatedRevision, handler);
+      while (_queue.isNotEmpty) {
+        final queued =
+            List<({RequestOptions opts, ErrorInterceptorHandler handler})>.from(
+              _queue,
+            );
+        _queue.clear();
+        await Future.wait(
+          queued.map((q) => _replayQueued(q, token, rotatedRevision)),
+        );
+      }
     } catch (e, st) {
       // Only a failed refresh/rotation reaches here.
-      AppLogger.e('Refresh failed — clearing session', e, st);
+      AppLogger.e('Refresh failed', e, st);
       unawaited(
         ErrorReporter.report(
           e,
@@ -103,25 +138,50 @@ class RefreshInterceptor extends Interceptor {
           },
         ),
       );
-      await _tokens.clear();
-      handler.next(err);
-      for (final q in _queue) {
-        q.handler.next(err);
+      var failure = err;
+      try {
+        await _tokens.clearIfCurrent(revision);
+      } catch (clearError, clearStack) {
+        AppLogger.e(
+          'Unable to clear the failed session',
+          clearError,
+          clearStack,
+        );
+        failure = DioException(
+          requestOptions: opts,
+          error: clearError,
+          stackTrace: clearStack,
+        );
       }
-      _queue.clear();
+      _failQueued(failure, handler);
     } finally {
       _isRefreshing = false;
+      _refreshRevision = null;
     }
+  }
+
+  void _failQueued(DioException error, ErrorInterceptorHandler handler) {
+    handler.next(error);
+    for (final queued in _queue) {
+      queued.handler.next(error.copyWith(requestOptions: queued.opts));
+    }
+    _queue.clear();
   }
 
   /// Never throws: a replay failure belongs to the replaying request.
   Future<void> _replay(
     RequestOptions opts,
     String token,
+    int revision,
     ErrorInterceptorHandler handler,
   ) async {
+    if (_tokens.sessionRevision != revision) {
+      handler.next(DioException(requestOptions: opts));
+      return;
+    }
     final replayOpts = opts
       ..headers['Authorization'] = 'Bearer $token'
+      ..extra[AuthInterceptor.sessionRevisionKey] = revision
       ..extra['skipAuthRefresh'] = true;
     try {
       handler.resolve(await _dio.fetch<dynamic>(replayOpts));
@@ -137,9 +197,15 @@ class RefreshInterceptor extends Interceptor {
   Future<void> _replayQueued(
     ({RequestOptions opts, ErrorInterceptorHandler handler}) q,
     String token,
+    int revision,
   ) async {
+    if (_tokens.sessionRevision != revision) {
+      q.handler.next(DioException(requestOptions: q.opts));
+      return;
+    }
     final queuedOpts = q.opts
       ..headers['Authorization'] = 'Bearer $token'
+      ..extra[AuthInterceptor.sessionRevisionKey] = revision
       ..extra['skipAuthRefresh'] = true;
     try {
       q.handler.resolve(await _dio.fetch<dynamic>(queuedOpts));

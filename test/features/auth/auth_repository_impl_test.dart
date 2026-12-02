@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bisaasmobile/core/network/api_failure.dart';
 import 'package:bisaasmobile/core/security/tenant_store.dart';
 import 'package:bisaasmobile/core/security/token_manager.dart';
@@ -63,21 +65,52 @@ void main() {
       tenantStore: tenants,
     );
 
-    when(() => tokens.persist(
-          token: any(named: 'token'),
-          expiresAt: any(named: 'expiresAt'),
-          deviceName: any(named: 'deviceName'),
-        )).thenAnswer((_) async {});
+    when(
+      () => tokens.persist(
+        token: any(named: 'token'),
+        expiresAt: any(named: 'expiresAt'),
+        deviceName: any(named: 'deviceName'),
+      ),
+    ).thenAnswer((_) async {});
     when(() => tokens.clear()).thenAnswer((_) async {});
   });
 
   group('login', () {
+    test('a login without a token is a contract violation', () async {
+      when(
+        () => remote.login(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          deviceName: any(named: 'deviceName'),
+        ),
+      ).thenAnswer(
+        (_) async => AuthResponseDto.fromJson({
+          'token': null,
+          'user': {'id': 7, 'name': 'Me', 'email': 'm@b.test'},
+        }),
+      );
+
+      await expectLater(
+        repo.login(email: 'm@b.test', password: 'secret', deviceName: 'd'),
+        throwsA(isA<ContractViolation>()),
+      );
+      verifyNever(
+        () => tokens.persist(
+          token: any(named: 'token'),
+          expiresAt: any(named: 'expiresAt'),
+          deviceName: any(named: 'deviceName'),
+        ),
+      );
+    });
+
     test('returns the user the response carried', () async {
-      when(() => remote.login(
-            email: any(named: 'email'),
-            password: any(named: 'password'),
-            deviceName: any(named: 'deviceName'),
-          )).thenAnswer((_) async => responseWithUser);
+      when(
+        () => remote.login(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          deviceName: any(named: 'deviceName'),
+        ),
+      ).thenAnswer((_) async => responseWithUser);
 
       final user = await repo.login(
         email: 'a@b.test',
@@ -86,21 +119,26 @@ void main() {
       );
 
       expect(user.id, 7);
-      verify(() => tokens.persist(
-            token: 'pat-1',
-            expiresAt: '2026-11-01T00:00:00+00:00',
-            deviceName: 'd',
-          )).called(1);
+      verify(
+        () => tokens.persist(
+          token: 'pat-1',
+          expiresAt: '2026-11-01T00:00:00+00:00',
+          deviceName: 'd',
+        ),
+      ).called(1);
     });
 
     test('falls back to /me when the response omitted the user', () async {
-      when(() => remote.login(
-            email: any(named: 'email'),
-            password: any(named: 'password'),
-            deviceName: any(named: 'deviceName'),
-          )).thenAnswer((_) async => responseWithoutUser);
-      when(() => remote.getCurrentUser())
-          .thenAnswer((_) async => const UserDto(id: 9, name: 'Me', email: 'm@b.test'));
+      when(
+        () => remote.login(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          deviceName: any(named: 'deviceName'),
+        ),
+      ).thenAnswer((_) async => responseWithoutUser);
+      when(() => remote.getCurrentUser()).thenAnswer(
+        (_) async => const UserDto(id: 9, name: 'Me', email: 'm@b.test'),
+      );
 
       final user = await repo.login(
         email: 'a@b.test',
@@ -111,33 +149,155 @@ void main() {
       expect(user.id, 9);
     });
 
-    test('a token with no user anywhere is contract drift, not User(id: 0)',
-        () async {
-      when(() => remote.login(
+    test(
+      'a token with no user anywhere is contract drift, not User(id: 0)',
+      () async {
+        when(
+          () => remote.login(
             email: any(named: 'email'),
             password: any(named: 'password'),
             deviceName: any(named: 'deviceName'),
-          )).thenAnswer((_) async => responseWithoutUser);
-      when(() => remote.getCurrentUser()).thenAnswer((_) async => null);
+          ),
+        ).thenAnswer((_) async => responseWithoutUser);
+        when(() => remote.getCurrentUser()).thenAnswer((_) async => null);
 
-      await expectLater(
-        repo.login(email: 'a@b.test', password: 'secret', deviceName: 'd'),
-        throwsA(isA<ContractViolation>()),
-      );
+        await expectLater(
+          repo.login(email: 'a@b.test', password: 'secret', deviceName: 'd'),
+          throwsA(isA<ContractViolation>()),
+        );
+      },
+    );
+  });
+
+  test('a proactive refresh does not restore a signed-out session', () async {
+    final values = <String, String>{
+      'auth_token': 'old-token',
+      'auth_expires_at': DateTime.now()
+          .add(const Duration(days: 1))
+          .toIso8601String(),
+      'device_name': 'phone',
+    };
+    final storage = _MockSecureStorage();
+    when(() => storage.read(key: any(named: 'key'))).thenAnswer(
+      (call) async => values[call.namedArguments[#key] as String],
+    );
+    when(
+      () => storage.write(
+        key: any(named: 'key'),
+        value: any(named: 'value'),
+      ),
+    ).thenAnswer((call) async {
+      values[call.namedArguments[#key] as String] =
+          call.namedArguments[#value] as String;
     });
+    when(() => storage.delete(key: any(named: 'key'))).thenAnswer((call) async {
+      values.remove(call.namedArguments[#key]);
+    });
+    final realTokens = TokenManager(storage: storage);
+    final realRepo = AuthRepositoryImpl(
+      remoteDataSource: remote,
+      tokenManager: realTokens,
+      socialSignInGateway: gateway,
+      tenantStore: tenants,
+    );
+    final started = Completer<void>();
+    final refresh = Completer<AuthResponseDto>();
+    when(() => remote.refresh(deviceName: 'phone', sessionRevision: 0))
+        .thenAnswer((_) {
+          started.complete();
+          return refresh.future;
+        });
+
+    final currentUser = realRepo.getCurrentUser();
+    await started.future;
+    await realTokens.clear();
+    refresh.complete(const AuthResponseDto(token: 'rotated-token'));
+
+    expect(await currentUser, isNull);
+    expect(await realTokens.readToken(), isNull);
+    verifyNever(() => remote.getCurrentUser());
   });
 
   group('register', () {
-    test('asks /me when the response omitted the user', () async {
-      when(() => remote.register(
+    test(
+      'verification-required registration does not create a session',
+      () async {
+        when(
+          () => remote.register(
             name: any(named: 'name'),
             email: any(named: 'email'),
             password: any(named: 'password'),
             passwordConfirmation: any(named: 'passwordConfirmation'),
             deviceName: any(named: 'deviceName'),
-          )).thenAnswer((_) async => responseWithoutUser);
-      when(() => remote.getCurrentUser())
-          .thenAnswer((_) async => const UserDto(id: 9, name: 'Me', email: 'm@b.test'));
+          ),
+        ).thenAnswer(
+          (_) async => AuthResponseDto.fromJson({
+            'token': null,
+            'token_type': null,
+            'expires_at': null,
+            'user': {'id': 7, 'name': 'Me', 'email': 'm@b.test'},
+          }),
+        );
+
+        final result = await repo.register(
+          name: 'Me',
+          email: 'm@b.test',
+          password: 'secret',
+          passwordConfirmation: 'secret',
+          deviceName: 'd',
+        );
+
+        expect(result, isNull);
+        verifyNever(
+          () => tokens.persist(
+            token: any(named: 'token'),
+            expiresAt: any(named: 'expiresAt'),
+            deviceName: any(named: 'deviceName'),
+          ),
+        );
+        verifyNever(() => remote.getCurrentUser());
+      },
+    );
+
+    test(
+      'registration without token or user is a contract violation',
+      () async {
+        when(
+          () => remote.register(
+            name: any(named: 'name'),
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+            passwordConfirmation: any(named: 'passwordConfirmation'),
+            deviceName: any(named: 'deviceName'),
+          ),
+        ).thenAnswer((_) async => AuthResponseDto.fromJson({'token': null}));
+
+        await expectLater(
+          repo.register(
+            name: 'Me',
+            email: 'm@b.test',
+            password: 'secret',
+            passwordConfirmation: 'secret',
+            deviceName: 'd',
+          ),
+          throwsA(isA<ContractViolation>()),
+        );
+      },
+    );
+
+    test('asks /me when the response omitted the user', () async {
+      when(
+        () => remote.register(
+          name: any(named: 'name'),
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          passwordConfirmation: any(named: 'passwordConfirmation'),
+          deviceName: any(named: 'deviceName'),
+        ),
+      ).thenAnswer((_) async => responseWithoutUser);
+      when(() => remote.getCurrentUser()).thenAnswer(
+        (_) async => const UserDto(id: 9, name: 'Me', email: 'm@b.test'),
+      );
 
       final user = await repo.register(
         name: 'Me',
@@ -147,17 +307,19 @@ void main() {
         deviceName: 'd',
       );
 
-      expect(user.id, 9);
+      expect(user?.id, 9);
     });
 
     test('no user in the register response or /me is contract drift', () async {
-      when(() => remote.register(
-            name: any(named: 'name'),
-            email: any(named: 'email'),
-            password: any(named: 'password'),
-            passwordConfirmation: any(named: 'passwordConfirmation'),
-            deviceName: any(named: 'deviceName'),
-          )).thenAnswer((_) async => responseWithoutUser);
+      when(
+        () => remote.register(
+          name: any(named: 'name'),
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          passwordConfirmation: any(named: 'passwordConfirmation'),
+          deviceName: any(named: 'deviceName'),
+        ),
+      ).thenAnswer((_) async => responseWithoutUser);
       when(() => remote.getCurrentUser()).thenAnswer((_) async => null);
 
       await expectLater(
@@ -174,15 +336,17 @@ void main() {
   });
 
   group('logout', () {
-    test('clears the token, the cache path and the platform SDK session',
-        () async {
-      when(() => remote.logout()).thenAnswer((_) async {});
+    test(
+      'clears the token, the cache path and the platform SDK session',
+      () async {
+        when(() => remote.logout()).thenAnswer((_) async {});
 
-      await repo.logout();
+        await repo.logout();
 
-      verify(() => tokens.clear()).called(1);
-      expect(gateway.signOutCalls, [SocialProvider.google]);
-    });
+        verify(() => tokens.clear()).called(1);
+        expect(gateway.signOutCalls, [SocialProvider.google]);
+      },
+    );
 
     test('clears the token even when the server call fails', () async {
       when(() => remote.logout()).thenThrow(Exception('offline'));
@@ -225,14 +389,15 @@ void main() {
   });
 
   group('resetPassword', () {
-    test('clears the local session — the server revoked every token',
-        () async {
-      when(() => remote.resetPassword(
-            token: any(named: 'token'),
-            email: any(named: 'email'),
-            password: any(named: 'password'),
-            passwordConfirmation: any(named: 'passwordConfirmation'),
-          )).thenAnswer((_) async {});
+    test('clears the local session — the server revoked every token', () async {
+      when(
+        () => remote.resetPassword(
+          token: any(named: 'token'),
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          passwordConfirmation: any(named: 'passwordConfirmation'),
+        ),
+      ).thenAnswer((_) async {});
 
       await repo.resetPassword(
         token: 't',

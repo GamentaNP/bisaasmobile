@@ -5,8 +5,13 @@ import 'package:bisaasmobile/core/security/token_manager.dart';
 import 'package:bisaasmobile/features/auth/domain/entities/user.dart';
 import 'package:bisaasmobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:bisaasmobile/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:bisaasmobile/features/auth/presentation/screens/register_screen.dart';
+import 'package:bisaasmobile/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
+
 class MockTokenManager extends Mock implements TokenManager {}
 
 void main() {
@@ -52,11 +57,13 @@ void main() {
           .thenAnswer((_) async {});
       when(() => mockAuthRepository.getCurrentUser())
           .thenAnswer((_) async => null);
-      when(() => mockAuthRepository.login(
-            email: 'engineer@bisaas.test',
-            password: 'password123',
-            deviceName: 'test-device',
-          )).thenAnswer((_) async => user);
+      when(
+        () => mockAuthRepository.login(
+          email: 'engineer@bisaas.test',
+          password: 'password123',
+          deviceName: 'test-device',
+        ),
+      ).thenAnswer((_) async => user);
 
       final container = ProviderContainer(
         overrides: [
@@ -79,8 +86,7 @@ void main() {
     test('logout clears user state', () async {
       when(() => mockAuthRepository.getCurrentUser())
           .thenAnswer((_) async => null);
-      when(() => mockAuthRepository.logout())
-          .thenAnswer((_) async {});
+      when(() => mockAuthRepository.logout()).thenAnswer((_) async {});
 
       final container = ProviderContainer(
         overrides: [
@@ -97,4 +103,70 @@ void main() {
       expect(currentState.value, isNull);
     });
   });
+
+  testWidgets(
+    'registration awaiting verification opens sign-in with a notice',
+    (tester) async {
+      when(() => mockTokenManager.readDeviceName())
+          .thenAnswer((_) async => 'test-device');
+      when(() => mockAuthRepository.getCurrentUser())
+          .thenAnswer((_) async => null);
+      when(
+        () => mockAuthRepository.register(
+          name: any(named: 'name'),
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          passwordConfirmation: any(named: 'passwordConfirmation'),
+          deviceName: any(named: 'deviceName'),
+        ),
+      ).thenAnswer((_) async => null);
+      final router = GoRouter(
+        initialLocation: '/register',
+        routes: [
+          GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+          GoRoute(
+            path: '/login',
+            builder: (_, state) => Scaffold(body: Text(state.extra! as String)),
+          ),
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const Scaffold(body: Text('home')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(mockAuthRepository),
+            tokenManagerProvider.overrideWithValue(mockTokenManager),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Test User');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'test@example.com',
+      );
+      await tester.enterText(find.byType(TextFormField).at(2), 'password123');
+      await tester.enterText(find.byType(TextFormField).at(3), 'password123');
+      await tester.ensureVisible(find.text('CREATE ACCOUNT'));
+      await tester.tap(find.text('CREATE ACCOUNT'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Account created. Check your email and verify it before signing in.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('home'), findsNothing);
+    },
+  );
 }

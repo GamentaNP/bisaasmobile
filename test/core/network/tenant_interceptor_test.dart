@@ -17,8 +17,10 @@ library;
 
 import 'package:bisaasmobile/core/network/api_exception.dart';
 import 'package:bisaasmobile/core/network/api_failure.dart';
+import 'package:bisaasmobile/core/network/auth_interceptor.dart';
 import 'package:bisaasmobile/core/network/tenant_interceptor.dart';
 import 'package:bisaasmobile/core/security/tenant_store.dart';
+import 'package:bisaasmobile/core/security/token_manager.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +48,24 @@ void main() {
   });
 
   TenantStore store() => TenantStore(storage: storage);
+
+  test('mapped tenant refusal reaches the tenant interceptor', () async {
+    when(() => storage.read(key: any(named: 'key')))
+        .thenAnswer((_) async => null);
+    final tenants = store();
+    await tenants.select(42);
+    final api = FakeApi(<String, FakeRoute>{})
+      ..on('GET', '/test', FakeRoute.error(403, 'TENANT_MISMATCH', 'Refused'));
+    final dio = dioFor(api)
+      ..interceptors.addAll([
+        AuthInterceptor(TokenManager(storage: storage)),
+        TenantInterceptor(tenants),
+      ]);
+
+    await expectLater(dio.get<dynamic>('/test'), throwsA(isA<DioException>()));
+    expect(tenants.failure, TenantFailure.mismatch);
+    expect(await tenants.read(), isNull);
+  });
 
   Dio dioFor_(FakeApi api, TenantStore tenants) {
     final dio = dioFor(api);

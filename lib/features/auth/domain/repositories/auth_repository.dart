@@ -8,7 +8,8 @@ abstract class AuthRepository {
     required String deviceName,
   });
 
-  Future<User> register({
+  /// Returns null when the account must verify its email before signing in.
+  Future<User?> register({
     required String name,
     required String email,
     required String password,

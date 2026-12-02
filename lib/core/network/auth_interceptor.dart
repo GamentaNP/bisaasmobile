@@ -13,6 +13,7 @@ import 'app_update_gate.dart';
 
 class AuthInterceptor extends Interceptor {
   AuthInterceptor(this._tokens, [this._reachability]);
+  static const sessionRevisionKey = 'authSessionRevision';
   final TokenManager _tokens;
 
   /// Optional: when supplied, every outcome feeds the reachability tracker that
@@ -26,6 +27,13 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     try {
+      final expectedRevision =
+          options.extra[sessionRevisionKey] ?? _tokens.sessionRevision;
+      if (expectedRevision is! int ||
+          expectedRevision != _tokens.sessionRevision) {
+        throw StateError('Session changed before request replay');
+      }
+      options.extra[sessionRevisionKey] = expectedRevision;
       final token = await _tokens.readToken();
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
@@ -34,6 +42,9 @@ class AuthInterceptor extends Interceptor {
       options.headers.putIfAbsent('Accept', () => 'application/json');
       final deviceName = await _tokens.readDeviceName();
       if (deviceName != null) options.headers['X-Device-Name'] = deviceName;
+      if (expectedRevision != _tokens.sessionRevision) {
+        throw StateError('Session changed before request replay');
+      }
     } catch (e, st) {
       // A `void async` interceptor that throws never settles its handler: Dio
       // has no timeout for that and the request hangs forever. Reject instead.
@@ -51,7 +62,8 @@ class AuthInterceptor extends Interceptor {
     // Note the ordering: reachability is recorded from the transport outcome,
     // before any mapping, so a 500 still counts as "the API answered".
     _reachability?.observeError(err);
-    final reqId = err.response?.headers.value('x-request-id') ??
+    final reqId =
+        err.response?.headers.value('x-request-id') ??
         err.requestOptions.headers['X-Request-Id'] as String?;
 
     // Map any JSON error body to ApiException
@@ -63,7 +75,7 @@ class AuthInterceptor extends Interceptor {
       // A 426 refuses this *build*, not this request, so latch it globally
       // before the error propagates — no screen of this build can work.
       AppUpdateGate.instance.observe(apiEx);
-      return handler.reject(
+      return handler.next(
         DioException(
           requestOptions: err.requestOptions,
           response: err.response,
@@ -81,7 +93,7 @@ class AuthInterceptor extends Interceptor {
         message: err.message ?? appL10n().errRequestFailed,
         requestId: reqId,
       );
-      return handler.reject(
+      return handler.next(
         DioException(
           requestOptions: err.requestOptions,
           response: err.response,
@@ -95,7 +107,10 @@ class AuthInterceptor extends Interceptor {
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
     // Any response — including 4xx and 5xx — proves the API is reachable.
     _reachability?.observeResponse(response);
     handler.next(response);

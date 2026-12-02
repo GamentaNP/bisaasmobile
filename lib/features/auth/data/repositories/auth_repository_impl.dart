@@ -7,6 +7,7 @@ import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_data_source.dart';
 import '../datasources/social_sign_in_gateway.dart' show SocialSignInGateway;
+import '../models/auth_response_dto.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   const AuthRepositoryImpl({
@@ -14,10 +15,10 @@ class AuthRepositoryImpl implements AuthRepository {
     required TokenManager tokenManager,
     required SocialSignInGateway socialSignInGateway,
     required TenantStore tenantStore,
-  })  : _remoteDataSource = remoteDataSource,
-        _tokenManager = tokenManager,
-        _socialSignInGateway = socialSignInGateway,
-        _tenantStore = tenantStore;
+  }) : _remoteDataSource = remoteDataSource,
+       _tokenManager = tokenManager,
+       _socialSignInGateway = socialSignInGateway,
+       _tenantStore = tenantStore;
 
   final AuthRemoteDataSource _remoteDataSource;
   final TokenManager _tokenManager;
@@ -41,7 +42,7 @@ class AuthRepositoryImpl implements AuthRepository {
     );
 
     await _tokenManager.persist(
-      token: response.token,
+      token: _requiredToken(response, '/auth/login'),
       expiresAt: response.expiresAt,
       deviceName: deviceName,
     );
@@ -63,7 +64,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<User> register({
+  Future<User?> register({
     required String name,
     required String email,
     required String password,
@@ -78,8 +79,18 @@ class AuthRepositoryImpl implements AuthRepository {
       deviceName: deviceName,
     );
 
+    if (response.token == null) {
+      if (response.user == null) {
+        throw const ContractViolation(
+          'Register response carried neither token nor user',
+          endpoint: '/auth/register',
+        );
+      }
+      return null;
+    }
+
     await _tokenManager.persist(
-      token: response.token,
+      token: _requiredToken(response, '/auth/register'),
       expiresAt: response.expiresAt,
       deviceName: deviceName,
     );
@@ -143,17 +154,28 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<User?> getCurrentUser() async {
+    final revision = _tokenManager.sessionRevision;
     final token = await _tokenManager.readToken();
-    if (token == null || token.isEmpty) return null;
+    if (revision != _tokenManager.sessionRevision ||
+        token == null ||
+        token.isEmpty) {
+      return null;
+    }
 
     if (await _tokenManager.shouldRefresh()) {
       final deviceName = await TokenManager.resolveDeviceName(_tokenManager);
-      final rotated = await _remoteDataSource.refresh(deviceName: deviceName);
-      await _tokenManager.persist(
-        token: rotated.token,
+      if (revision != _tokenManager.sessionRevision) return null;
+      final rotated = await _remoteDataSource.refresh(
+        deviceName: deviceName,
+        sessionRevision: revision,
+      );
+      final saved = await _tokenManager.persistRotatedIfCurrent(
+        revision: revision,
+        token: _requiredToken(rotated, '/auth/refresh'),
         expiresAt: rotated.expiresAt,
         deviceName: deviceName,
       );
+      if (!saved) return null;
     }
 
     final userDto = await _remoteDataSource.getCurrentUser();
@@ -206,18 +228,18 @@ class AuthRepositoryImpl implements AuthRepository {
   }) async {
     final response = switch (provider) {
       SocialProvider.google => await _remoteDataSource.loginWithGoogle(
-          idToken: idToken,
-        ),
+        idToken: idToken,
+      ),
       SocialProvider.apple => await _remoteDataSource.loginWithApple(
-          idToken: idToken,
-          name: name,
-        ),
+        idToken: idToken,
+        name: name,
+      ),
     };
 
     // The social flow mints the same bearer PAT the password flow does, so it
     // is persisted the same way — only in flutter_secure_storage.
     await _tokenManager.persist(
-      token: response.token,
+      token: _requiredToken(response, '/auth/social'),
       expiresAt: response.expiresAt,
       deviceName: deviceName,
     );
@@ -239,4 +261,15 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> resendVerificationEmail() =>
       _remoteDataSource.resendVerificationEmail();
+
+  String _requiredToken(AuthResponseDto response, String endpoint) {
+    final token = response.token;
+    if (token == null || token.isEmpty) {
+      throw ContractViolation(
+        'Auth response missing token',
+        endpoint: endpoint,
+      );
+    }
+    return token;
+  }
 }

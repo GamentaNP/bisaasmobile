@@ -14,10 +14,10 @@ class SyncManager {
     required Dio dio,
     required ConnectivityService connectivity,
     Future<int?> Function()? currentTenant,
-  })  : _queue = queue,
-        _dio = dio,
-        _conn = connectivity,
-        _currentTenant = currentTenant ?? (() async => null);
+  }) : _queue = queue,
+       _dio = dio,
+       _conn = connectivity,
+       _currentTenant = currentTenant ?? (() async => null);
 
   final SyncQueueService _queue;
   final Dio _dio;
@@ -53,11 +53,24 @@ class SyncManager {
       final items = await _queue.pending();
       final currentTenant = await _currentTenant();
       for (final item in items) {
+        // Fail closed. A row with no tenant was minted before tenant binding
+        // existed (or by a producer that forgot to capture it). It must never
+        // be replayed under whatever credential is current: that would land a
+        // write from one session in another organization. Drop it — no retry
+        // can supply the missing identity.
+        if (item.tenantId == null) {
+          AppLogger.w(
+            'Dropping sync_queue id=${item.id}: no tenant recorded, refusing '
+            'to replay under the current credential',
+          );
+          await _queue.remove(item.id);
+          continue;
+        }
         // A row minted under another workspace must never be replayed with the
         // current credential: the tenant assertion comes from the credential,
         // so the write would land in the wrong organization. Drop it — it is a
         // durable, not transient, mismatch and retrying cannot fix it.
-        if (item.tenantId != null && item.tenantId != currentTenant) {
+        if (item.tenantId != currentTenant) {
           AppLogger.w(
             'Dropping sync_queue id=${item.id}: enqueued under tenant '
             '${item.tenantId}, current tenant is $currentTenant',
@@ -102,10 +115,27 @@ class SyncManager {
           AppLogger.i('Synced ${item.endpoint} id=${item.id}');
         } catch (e) {
           AppLogger.w('Sync failed ${item.endpoint}: $e');
-          // Backoff so a dead endpoint cannot spin the queue forever.
-          await _queue.bump(item.id, item.attempts);
+          // `pending()` never selects a row at or above the cap. Once a row
+          // reaches it, retrying can only keep the row on disk forever — prune
+          // it here rather than stranding the user's snapshot silently.
+          if (item.attempts + 1 >= SyncQueueService.maxAttempts) {
+            AppLogger.w(
+              'Dropping sync_queue id=${item.id}: terminal after '
+              '${item.attempts + 1} attempts',
+              e,
+            );
+            await _queue.remove(item.id);
+          } else {
+            // Backoff so a dead endpoint cannot spin the queue forever.
+            await _queue.bump(item.id, item.attempts);
+          }
         }
       }
+    } catch (e, stack) {
+      // The DB/tenant-store calls above are outside the per-item `try`, and
+      // callers (worker timer, connectivity listener) do not await this future.
+      // Log and let `finally` release the guard; never leak an async error.
+      AppLogger.e('sync drain aborted', e, stack);
     } finally {
       _syncing = false;
     }

@@ -4,6 +4,7 @@ import '../../../../app/localization/l10n.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/api_failure.dart';
 import '../../../../core/network/api_response.dart';
+import '../../../../core/network/auth_interceptor.dart';
 import '../models/auth_response_dto.dart';
 import '../models/user_dto.dart';
 import '../../domain/entities/social_provider.dart';
@@ -120,8 +121,9 @@ class AuthRemoteDataSource {
         statusCode: e.response?.statusCode ?? 500,
         code: ApiErrorCode.unknown,
         message: e.response?.data is Map<String, dynamic>
-            ? ((e.response!.data as Map<String, dynamic>)['message'] as String? ??
-                appL10n().errRequestFailed)
+            ? ((e.response!.data as Map<String, dynamic>)['message']
+                      as String? ??
+                  appL10n().errRequestFailed)
             : appL10n().errRequestFailed,
       );
     }
@@ -130,11 +132,19 @@ class AuthRemoteDataSource {
   /// Rotates the current single-use PAT before it expires. The interceptor
   /// handles emergency 401 rotation; this method is used on cold start so a
   /// healthy session is not allowed to drift into an avoidable expiry window.
-  Future<AuthResponseDto> refresh({required String deviceName}) async {
+  Future<AuthResponseDto> refresh({
+    required String deviceName,
+    int? sessionRevision,
+  }) async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '/auth/refresh',
-        options: Options(headers: {'X-Device-Name': deviceName}),
+        options: Options(
+          headers: {'X-Device-Name': deviceName},
+          extra: sessionRevision == null
+              ? null
+              : {AuthInterceptor.sessionRevisionKey: sessionRevision},
+        ),
       );
       final envelope = ApiResponse.fromJson(
         res.data!,

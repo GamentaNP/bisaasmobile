@@ -40,16 +40,11 @@ class DioClient {
 
   /// Empties the public-response cache, used on sign-out.
   ///
-  /// Drains in-flight writes first. A write that lands *after* the delete
-  /// would repopulate the table, so on a shared device the next account would
-  /// inherit the previous one's cached catalog state. Today only public data
-  /// is cached, so nothing sensitive is at stake - but the policy is one
-  /// careless allowlist entry away from that changing, and the drain is the
-  /// whole reason `whenIdle` exists.
+  /// Invalidates in-flight requests and drains writes before clearing, so a
+  /// response from the previous session cannot repopulate the cache.
   Future<void> clearResponseCache() async {
     final cache = _cache;
     if (cache == null) return;
-    await cache.whenIdle();
     await cache.clearStore();
   }
 
@@ -86,14 +81,16 @@ class DioClient {
       // refresh cannot re-enter this one and recurse — but it must carry the
       // SAME TLS policy, or an unpinned revalidator could persist forged
       // bodies to the on-disk cache and defeat pinning on every later hit.
-      final revalidator = Dio(BaseOptions(
-        baseUrl: ApiConfig.baseUrl,
-        connectTimeout: ApiConfig.connectTimeout,
-        receiveTimeout: ApiConfig.receiveTimeout,
-        sendTimeout: ApiConfig.sendTimeout,
-        headers: ApiConfig.defaultHeaders,
-        validateStatus: (s) => s != null && s >= 200 && s < 300,
-      ));
+      final revalidator = Dio(
+        BaseOptions(
+          baseUrl: ApiConfig.baseUrl,
+          connectTimeout: ApiConfig.connectTimeout,
+          receiveTimeout: ApiConfig.receiveTimeout,
+          sendTimeout: ApiConfig.sendTimeout,
+          headers: ApiConfig.defaultHeaders,
+          validateStatus: (s) => s != null && s >= 200 && s < 300,
+        ),
+      );
       _applyTlsPolicy(revalidator);
       cacheInterceptor = ResponseCacheInterceptor(
         store: cache,
@@ -131,9 +128,9 @@ class DioClient {
       // each interceptor its own handler, so resolving a later one is normal.
       ?cacheInterceptor,
       RequestCoalescer(),
-      // Order matters: onError runs in reverse, so a 401 reaches
-      // RefreshInterceptor (refresh + replay) before RetryInterceptor sees it,
-      // and AuthInterceptor maps the final error to ApiException last.
+      // Dio invokes error interceptors in registration order. Auth maps the
+      // error, tenant handling and coalescer cleanup run, then retry and refresh
+      // may recover it.
       RetryInterceptor(dio: dio),
       RefreshInterceptor(tokens, dio),
       AppLoggingInterceptor(),
@@ -168,25 +165,29 @@ class DioClient {
       final allowedHosts = _devCertificateHosts();
       adapter.createHttpClient = () {
         final c = HttpClient();
-        c.badCertificateCallback =
-            (cert, host, port) => _isDevHost(host, allowedHosts);
+        c.badCertificateCallback = (cert, host, port) =>
+            _isDevHost(host, allowedHosts);
         return c;
       };
     } else {
       // Prod/staging: pin when pins are configured; no pins → standard validation.
-      CertificatePinning.apply(adapter, host: Uri.parse(ApiConfig.baseUrl).host);
+      CertificatePinning.apply(
+        adapter,
+        host: Uri.parse(ApiConfig.baseUrl).host,
+      );
     }
   }
 
   /// Hosts whose self-signed certificates are tolerated in debug dev builds.
   /// Includes the configured base URL host so an `API_HOST` override still works.
-  static Set<String> _devCertificateHosts() => {
-        'bisaas.test',
-        '10.0.2.2',
-        'localhost',
-        '127.0.0.1',
-        Uri.parse(ApiConfig.baseUrl).host,
-      }
+  static Set<String> _devCertificateHosts() =>
+      {
+          'bisaas.test',
+          '10.0.2.2',
+          'localhost',
+          '127.0.0.1',
+          Uri.parse(ApiConfig.baseUrl).host,
+        }
         // A production host is never a development host, even when a debug
         // build is pointed at it with `--dart-define=API_HOST=…`. Accepting a
         // self-signed certificate for `lovemcq.com` would hand anyone who can

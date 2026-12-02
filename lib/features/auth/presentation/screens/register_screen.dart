@@ -46,14 +46,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     try {
-      await ref.read(authControllerProvider.notifier).register(
+      final signedIn = await ref
+          .read(authControllerProvider.notifier)
+          .register(
             name: _nameController.text.trim(),
             email: _emailController.text.trim(),
             password: _passwordController.text,
             passwordConfirmation: _confirmPasswordController.text,
           );
       if (!mounted) return;
-      context.go('/home');
+      if (signedIn) {
+        context.go('/home');
+      } else {
+        context.go(
+          '/login',
+          extra: AppLocalizations.of(context)!.authRegistrationVerifyNotice,
+        );
+      }
     } catch (e) {
       final failure = ErrorHandler.handle(e);
       setState(() {
@@ -74,7 +83,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final isDark = theme.brightness == Brightness.dark;
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(gradient: Theme.of(context).brightness == Brightness.dark ? AppColors.auroraBackground : null, color: Theme.of(context).scaffoldBackgroundColor),
+        decoration: BoxDecoration(
+          gradient: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.auroraBackground
+              : null,
+          color: Theme.of(context).scaffoldBackgroundColor,
+        ),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -150,11 +164,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       decoration: InputDecoration(
                         labelText: l10n.authFullNameLabel,
                         prefixIcon: Icon(Icons.person_outline),
-                        errorText: _serverFieldErrors['name'] ??
+                        errorText:
+                            _serverFieldErrors['name'] ??
                             _serverFieldErrors['full_name'],
                       ),
-                      validator: (v) =>
-                          v == null || v.trim().isEmpty ? l10n.authEnterName : null,
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? l10n.authEnterName
+                          : null,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
@@ -165,8 +181,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         errorText: _serverFieldErrors['email'],
                       ),
                       keyboardType: TextInputType.emailAddress,
-                      validator: (v) =>
-                          v == null || !v.contains('@') ? l10n.authInvalidEmail : null,
+                      validator: (v) => v == null || !v.contains('@')
+                          ? l10n.authInvalidEmail
+                          : null,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
@@ -185,12 +202,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           tooltip: _obscurePassword
                               ? l10n.a11yShowPassword
                               : l10n.a11yHidePassword,
-                          onPressed: () =>
-                              setState(() => _obscurePassword = !_obscurePassword),
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
                         ),
                       ),
-                      validator: (v) =>
-                          v != null && v.length < 8 ? l10n.authPasswordTooShort(8) : null,
+                      validator: (v) => v != null && v.length < 8
+                          ? l10n.authPasswordTooShort(8)
+                          : null,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(

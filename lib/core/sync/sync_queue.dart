@@ -8,8 +8,8 @@ import '../storage/database/daos/sync_queue_dao.dart';
 
 class SyncQueueService {
   SyncQueueService(this._dao, {Uuid? uuid, DateTime Function()? now})
-      : _uuid = uuid ?? const Uuid(),
-        _now = now ?? DateTime.now;
+    : _uuid = uuid ?? const Uuid(),
+      _now = now ?? DateTime.now;
 
   final SyncQueueDao _dao;
   final Uuid _uuid;
@@ -19,7 +19,16 @@ class SyncQueueService {
   /// one clock would see the row as due on one side and not the other.
   final DateTime Function() _now;
 
+  /// The retry ceiling. `SyncQueueDao.pending()` uses the same cap, so a row
+  /// that reaches this many attempts can never be selected again: `SyncManager`
+  /// prunes it at drain rather than leaving a terminal failure on disk forever.
+  static const maxAttempts = 5;
+
   /// Enqueues one offline operation.
+  ///
+  /// [tenantId] is the tenant active when the operation was minted. A row
+  /// without one is never replayed — the drain drops it instead of sending it
+  /// under whatever credential happens to be current.
   ///
   /// [idempotencyKey] is optional: when the *same logical operation* is
   /// retried (e.g. a user re-taps "save"), pass the same key so the unique
@@ -35,10 +44,11 @@ class SyncQueueService {
   /// signed-in user's bearer token to a third party — `AuthInterceptor` attaches
   /// it to every request, and the queue is a table, not a trust boundary.
   ///
-  /// Nothing enqueues today (see `unwired_tables_test.dart`), so this is not
-  /// reachable right now. It is one line away from being, and the whole point of
-  /// an offline queue is that whoever wires it will not read this far down.
-  /// Refuse to store a row that could never be replayed safely.
+  /// This check is live: `CalculatorRepositoryImpl` enqueues a snapshot on every
+  /// calculation and `SyncManager` replays the row through the authenticated
+  /// Dio. `SyncManager` re-checks it on the way out as well, for rows written
+  /// before this rule existed. Refuse to store a row that could never be
+  /// replayed safely.
   Future<int> enqueue({
     required String endpoint,
     String method = 'POST',
@@ -74,12 +84,14 @@ class SyncQueueService {
   /// would not have caught it.
   static String? validateEndpoint(String endpoint) {
     if (endpoint.isEmpty) return 'an empty endpoint';
-    if (endpoint.trim() != endpoint) return 'a path with surrounding whitespace';
+    if (endpoint.trim() != endpoint)
+      return 'a path with surrounding whitespace';
 
     // A scheme, or anything Uri would read as one, means an absolute URL, and
     // Dio replaces `baseUrl` with it.
     if (endpoint.contains('://')) return 'an absolute URL';
-    if (Uri.tryParse(endpoint)?.hasScheme ?? false) return 'a URL with a scheme';
+    if (Uri.tryParse(endpoint)?.hasScheme ?? false)
+      return 'a URL with a scheme';
     // Protocol-relative: `//evil.example/x` is host-relative to a browser and is
     // read as a host by several URL resolvers.
     if (endpoint.startsWith('//')) return 'a protocol-relative URL';
@@ -112,7 +124,11 @@ class SyncQueueService {
   /// One row carries one snapshot rather than batching to the 100 limit, so a
   /// burst of calculations costs a burst of idempotent PUTs instead of one
   /// body that has to be re-serialised every time another entry arrives.
-Future<int> enqueueSnapshot({
+  ///
+  /// [tenantId] must be the tenant observed at enqueue time. The sole
+  /// production producer (`CalculatorRepositoryImpl`) reads `TenantStore` when
+  /// it records the calculation; passing null writes a row the drain will drop.
+  Future<int> enqueueSnapshot({
     required String domain,
     required Map<String, dynamic> inputs,
     required Map<String, dynamic> result,
@@ -172,7 +188,7 @@ Future<int> enqueueSnapshot({
   /// one here is the whole bug class this method exists to avoid — the server
   /// would see a brand-new operation and duplicate the write.
   Future<void> bump(int id, int attempts) => _dao.bump(
-        id,
-        _now().add(Duration(seconds: 30 * (attempts + 1))),
-      );
+    id,
+    _now().add(Duration(seconds: 30 * (attempts + 1))),
+  );
 }

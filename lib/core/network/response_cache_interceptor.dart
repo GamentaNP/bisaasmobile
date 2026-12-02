@@ -68,9 +68,9 @@ class ResponseCacheInterceptor extends Interceptor {
     required ResponseCacheStore store,
     required ApiReachability reachability,
     required Dio revalidator,
-  })  : _store = store,
-        _reachability = reachability,
-        _revalidator = revalidator;
+  }) : _store = store,
+       _reachability = reachability,
+       _revalidator = revalidator;
 
   final ResponseCacheStore _store;
   final ApiReachability _reachability;
@@ -92,6 +92,8 @@ class ResponseCacheInterceptor extends Interceptor {
   /// landing *after* the clear would repopulate it, so [whenIdle] lets a caller
   /// drain first.
   int _pendingWrites = 0;
+  int _generation = 0;
+  static const _generationKey = 'responseCacheGeneration';
 
   /// Test seam: how many background refreshes are in flight.
   int get refreshingCount => _refreshing.length;
@@ -108,8 +110,12 @@ class ResponseCacheInterceptor extends Interceptor {
     }
   }
 
-  /// Deletes every cached body. Callers must [whenIdle] first.
-  Future<void> clearStore() => _store.clear();
+  /// Invalidates pending requests before deleting every cached body.
+  Future<void> clearStore() async {
+    _generation++;
+    await whenIdle();
+    await _store.clear();
+  }
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -118,32 +124,36 @@ class ResponseCacheInterceptor extends Interceptor {
       return;
     }
 
+    options.extra[_generationKey] = _generation;
     final key = RequestCoalescer.keyFor(options);
 
-    _store.read(key).then((entry) {
-      if (entry == null) {
-        handler.next(options);
-        return;
-      }
+    _store
+        .read(key)
+        .then((entry) {
+          if (entry == null) {
+            handler.next(options);
+            return;
+          }
 
-      if (entry.isFresh) {
-        AppLogger.d('cache HIT (fresh) ${options.path}');
-        handler.resolve(_synthesise(options, entry.body));
-        return;
-      }
+          if (entry.isFresh) {
+            AppLogger.d('cache HIT (fresh) ${options.path}');
+            handler.resolve(_synthesise(options, entry.body));
+            return;
+          }
 
-      // Stale. Show it now, correct it behind the user if there is a network.
-      if (_reachability.isReachable) {
-        _revalidate(key, options);
-      } else {
-        AppLogger.d('cache STALE, offline: serving ${options.path}');
-      }
-      handler.resolve(_synthesise(options, entry.body));
-    }).catchError((Object error, StackTrace _) {
-      // A cache read must never be the reason a request fails.
-      AppLogger.w('cache read failed, going to network', error);
-      handler.next(options);
-    });
+          // Stale. Show it now, correct it behind the user if there is a network.
+          if (_reachability.isReachable) {
+            _revalidate(key, options);
+          } else {
+            AppLogger.d('cache STALE, offline: serving ${options.path}');
+          }
+          handler.resolve(_synthesise(options, entry.body));
+        })
+        .catchError((Object error, StackTrace _) {
+          // A cache read must never be the reason a request fails.
+          AppLogger.w('cache read failed, going to network', error);
+          handler.next(options);
+        });
   }
 
   @override
@@ -155,7 +165,9 @@ class ResponseCacheInterceptor extends Interceptor {
     // A response we synthesised from the cache must not be written back, or it
     // would refresh its own TTL forever and the entry would never expire.
     final fromCache = response.extra['from_cache'] == true;
-    if (!fromCache && ResponseCachePolicy.isEligible(options)) {
+    if (!fromCache &&
+        options.extra[_generationKey] == _generation &&
+        ResponseCachePolicy.isEligible(options)) {
       final body = response.data;
       if (body is Map<String, dynamic>) {
         final ttl = ResponseCachePolicy.freshnessFor(options.path);
@@ -170,8 +182,8 @@ class ResponseCacheInterceptor extends Interceptor {
                   etag: response.headers.value('etag'),
                 )
                 .catchError((Object error, StackTrace _) {
-              AppLogger.w('cache write failed for ${options.path}', error);
-            })
+                  AppLogger.w('cache write failed for ${options.path}', error);
+                })
                 .whenComplete(_endWrite),
           );
         }
@@ -221,18 +233,25 @@ class ResponseCacheInterceptor extends Interceptor {
         );
         final body = response.data;
         final ttl = ResponseCachePolicy.freshnessFor(original.path);
-        if (body is Map<String, dynamic> && ttl != null) {
+        if (body is Map<String, dynamic> &&
+            ttl != null &&
+            original.extra[_generationKey] == _generation) {
           _beginWrite();
           await _store
               .write(key, body, ttl: ttl, etag: response.headers.value('etag'))
               .catchError((Object error, StackTrace _) {
-            AppLogger.w('revalidation write failed for ${original.path}', error);
-          })
+                AppLogger.w(
+                  'revalidation write failed for ${original.path}',
+                  error,
+                );
+              })
               .whenComplete(_endWrite);
         }
       } on Object catch (error) {
         // The stale copy stays. That is the point of having one.
-        AppLogger.d('background revalidation failed for ${original.path}: $error');
+        AppLogger.d(
+          'background revalidation failed for ${original.path}: $error',
+        );
       } finally {
         _refreshing.remove(key);
       }
