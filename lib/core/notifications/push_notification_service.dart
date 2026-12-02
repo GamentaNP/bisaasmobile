@@ -256,8 +256,9 @@ class PushNotificationService {
       await _dio.delete<dynamic>(
         '/device-tokens/${Uri.encodeComponent(token)}',
       );
-    } catch (e) {
-      AppLogger.w('device-token unregister failed: $e');
+    } catch (_) {
+      // The request path carries the FCM token, so never log the exception.
+      AppLogger.w('device-token unregister failed');
     }
   }
 

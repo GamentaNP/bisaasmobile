@@ -9,11 +9,18 @@ import '../logging/app_logger.dart';
 /// Structured network logging with `X-Request-Id` and `X-RateLimit-*`.
 /// In release, only errors are logged to avoid PII leakage.
 class AppLoggingInterceptor extends Interceptor {
+  /// Redact the device-token path: the token is an install credential, not an
+  /// id, and must never reach a log even in debug.
+  static String _redact(Uri uri) => uri
+      .replace(query: '')
+      .toString()
+      .replaceAll(RegExp('/device-tokens/[^/]+'), '/device-tokens/<redacted>');
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     if (kDebugMode) {
       final id = options.headers['X-Request-Id'];
-      AppLogger.d('--> ${options.method} ${options.uri} id=$id');
+      AppLogger.d('--> ${options.method} ${_redact(options.uri)} id=$id');
     }
     handler.next(options);
   }
@@ -29,8 +36,8 @@ class AppLoggingInterceptor extends Interceptor {
           response.requestOptions.headers['X-Request-Id'];
       final limit = response.headers.value('x-ratelimit-remaining');
       AppLogger.d(
-        '<-- ${response.statusCode} ${response.requestOptions.uri} id=$id '
-        'remaining=$limit',
+        '<-- ${response.statusCode} ${_redact(response.requestOptions.uri)} '
+        'id=$id remaining=$limit',
       );
     }
     handler.next(response);
@@ -49,16 +56,11 @@ class AppLoggingInterceptor extends Interceptor {
     } else {
       // In release only status + request id: URIs carry user-controlled
       // query values (search terms, ids) and exception text can carry PII.
-      // The device-token path is an install credential, not an id: redact it
-      // even though it is a path rather than a query value.
-      final path = err.requestOptions.uri
-          .replace(query: '')
-          .toString()
-          .replaceAll(
-            RegExp('/device-tokens/[^/]+'),
-            '/device-tokens/<redacted>',
-          );
-      AppLogger.w('<-- ERR ${err.response?.statusCode} $path id=$id');
+      // The device-token path is an install credential, not an id.
+      AppLogger.w(
+        '<-- ERR ${err.response?.statusCode} '
+        '${_redact(err.requestOptions.uri)} id=$id',
+      );
       // One bounded, structured breadcrumb per failed request: enough to see
       // 429/backoff impact without logging paths with user query values.
       unawaited(
