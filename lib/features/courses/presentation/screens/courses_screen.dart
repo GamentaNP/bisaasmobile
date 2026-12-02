@@ -31,6 +31,9 @@ class CoursesScreen extends ConsumerStatefulWidget {
 
 class _CoursesScreenState extends ConsumerState<CoursesScreen> {
   String _query = '';
+  String _selectedDomain = 'all';
+  bool _enrolledOnly = false;
+  final Set<String> _busyIds = <String>{};
   int _page = 0;
 
   void _onQuery(String q) {
@@ -38,6 +41,28 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
       _query = q;
       _page = 0;
     });
+  }
+
+  Future<void> _toggleEnroll(CourseCatalogEntry course) async {
+    if (_busyIds.contains(course.id)) return;
+    setState(() => _busyIds.add(course.id));
+    try {
+      final repo = ref.read(coursesRepositoryProvider);
+      if (course.isEnrolled) {
+        await repo.unenrollCourse(course.id);
+      } else {
+        await repo.enrollCourse(course.id);
+      }
+      ref.invalidate(coursesProvider);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update enrollment: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(course.id));
+    }
   }
 
   @override
@@ -63,20 +88,74 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                   l10n.coursesNoneBody,
             );
           }
+          final domains = <String, ({String name, int count})>{};
+          var enrolledCount = 0;
+          for (final c in courses) {
+            if (c.isEnrolled) enrolledCount++;
+            final dom = c.domain;
+            if (dom != null) {
+              final existing = domains[dom.slug];
+              domains[dom.slug] = (
+                name: dom.name,
+                count: (existing?.count ?? 0) + 1,
+              );
+            }
+          }
+
           final q = _query.trim().toLowerCase();
-          final filtered = q.isEmpty
-              ? courses
-              : courses
-                  .where((c) =>
-                      c.title.toLowerCase().contains(q) ||
-                      c.description.toLowerCase().contains(q))
-                  .toList();
+          final filtered = courses.where((c) {
+            if (_enrolledOnly && !c.isEnrolled) return false;
+            if (_selectedDomain != 'all' && c.domain?.slug != _selectedDomain) {
+              return false;
+            }
+            if (q.isEmpty) return true;
+            return c.title.toLowerCase().contains(q) ||
+                c.description.toLowerCase().contains(q) ||
+                (c.domain?.name.toLowerCase().contains(q) ?? false) ||
+                (c.educationLevel?.name.toLowerCase().contains(q) ?? false);
+          }).toList();
           if (filtered.isEmpty) {
             return ListView(
+              padding: const EdgeInsets.all(16),
               children: [
                 _SearchField(onChanged: _onQuery),
+                const SizedBox(height: 10),
+                if (domains.isNotEmpty)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      FilterChip(
+                        label: Text('All (${courses.length})'),
+                        selected: _selectedDomain == 'all' && !_enrolledOnly,
+                        onSelected: (_) => setState(() {
+                          _selectedDomain = 'all';
+                          _enrolledOnly = false;
+                          _page = 0;
+                        }),
+                      ),
+                      if (enrolledCount > 0)
+                        FilterChip(
+                          label: Text('Enrolled ($enrolledCount)'),
+                          selected: _enrolledOnly,
+                          onSelected: (v) => setState(() {
+                            _enrolledOnly = v;
+                            _page = 0;
+                          }),
+                        ),
+                      for (final entry in domains.entries)
+                        FilterChip(
+                          label: Text('${entry.value.name} (${entry.value.count})'),
+                          selected: _selectedDomain == entry.key,
+                          onSelected: (_) => setState(() {
+                            _selectedDomain = entry.key;
+                            _page = 0;
+                          }),
+                        ),
+                    ],
+                  ),
                 Padding(
-                  padding: const EdgeInsets.all(32),
+                  padding: const EdgeInsets.all(24),
                   child: EmptyState(
                     icon: Icons.search_off_rounded,
                     title: l10n.coursesNoneFound(_query.trim()),
@@ -125,6 +204,51 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _SearchField(onChanged: _onQuery),
+                      if (domains.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: FilterChip(
+                                  label: Text('All (${courses.length})'),
+                                  selected: _selectedDomain == 'all' && !_enrolledOnly,
+                                  onSelected: (_) => setState(() {
+                                    _selectedDomain = 'all';
+                                    _enrolledOnly = false;
+                                    _page = 0;
+                                  }),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: FilterChip(
+                                  label: Text('Enrolled ($enrolledCount)'),
+                                  selected: _enrolledOnly,
+                                  onSelected: (v) => setState(() {
+                                    _enrolledOnly = v;
+                                    _page = 0;
+                                  }),
+                                ),
+                              ),
+                              for (final entry in domains.entries)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: FilterChip(
+                                    label: Text('${entry.value.name} (${entry.value.count})'),
+                                    selected: _selectedDomain == entry.key,
+                                    onSelected: (_) => setState(() {
+                                      _selectedDomain = entry.key;
+                                      _page = 0;
+                                    }),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       Text(
                         l10n.coursesTracksCount(filtered.length),
@@ -156,6 +280,12 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                       return _CourseCard(
                         course: course,
                         color: color,
+                        enrollBusy: _busyIds.contains(course.id),
+                        onToggleEnroll: () => _toggleEnroll(course),
+                        onOpenSyllabus: course.syllabusVersionPublicId != null &&
+                                course.syllabusVersionPublicId!.isNotEmpty
+                            ? () => context.push('/syllabus/${course.syllabusVersionPublicId}')
+                            : null,
                         onTap: () {
                           // Viewing a course means opening its topic catalogue,
                           // not merely rendering the card in the grid.
@@ -173,13 +303,7 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                     crossAxisCount: 2,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
-                    // A fixed main-axis extent rather than an aspect ratio: the
-                    // cards hold a two-line title, a two-line description and a
-                    // full-width button, and an aspect ratio computed from the
-                    // tile width overflows by 13-31px on a 720px-wide phone.
-                    // An extent is independent of width, so the same card height
-                    // holds on a narrow phone and a tablet.
-                    mainAxisExtent: 214,
+                    mainAxisExtent: 266,
                   ),
                 ),
               ),
@@ -235,10 +359,16 @@ class _CourseCard extends StatelessWidget {
     required this.course,
     required this.color,
     required this.onTap,
+    required this.enrollBusy,
+    required this.onToggleEnroll,
+    this.onOpenSyllabus,
   });
   final CourseCatalogEntry course;
   final Color color;
   final VoidCallback onTap;
+  final bool enrollBusy;
+  final VoidCallback onToggleEnroll;
+  final VoidCallback? onOpenSyllabus;
 
   @override
   Widget build(BuildContext context) {
@@ -248,12 +378,15 @@ class _CourseCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
+            color: course.isEnrolled
+                ? AppColors.brand.withValues(alpha: 0.55)
+                : theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
+            width: course.isEnrolled ? 1.4 : 1,
           ),
         ),
         child: Column(
@@ -262,54 +395,118 @@ class _CourseCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(Icons.menu_book_rounded, size: 18, color: color),
+                  child: Icon(Icons.menu_book_rounded, size: 17, color: color),
                 ),
+                const SizedBox(width: 6),
+                if (course.domain != null || course.educationLevel != null)
+                  Expanded(
+                    child: Text(
+                      course.educationLevel?.abbreviation ??
+                          course.educationLevel?.name ??
+                          course.domain!.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
                 Icon(Icons.chevron_right_rounded, size: 18, color: color),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               humanizeName(course.title),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            if (course.description.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                course.description,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+            const SizedBox(height: 4),
+            Text(
+              course.questionsCount > 0
+                  ? '${course.questionsCount} Qs · ${course.syllabusNodesCount > 0 ? '${course.syllabusNodesCount} TOC nodes' : '${course.categoriesCount} chapters'}'
+                  : (course.description.isNotEmpty ? course.description : ''),
+              style: TextStyle(
+                fontSize: 11,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
               ),
-            ],
-            const SizedBox(height: 10),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const Spacer(),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 32,
+                    child: course.isEnrolled
+                        ? FilledButton.tonal(
+                            onPressed: enrollBusy ? null : onToggleEnroll,
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                            ),
+                            child: Text(
+                              enrollBusy ? '...' : 'Enrolled ✓',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          )
+                        : OutlinedButton(
+                            onPressed: enrollBusy ? null : onToggleEnroll,
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                            ),
+                            child: Text(
+                              enrollBusy ? '...' : '+ Enroll',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                  ),
+                ),
+                if (onOpenSyllabus != null) ...[
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    height: 32,
+                    child: IconButton.outlined(
+                      tooltip: 'Book-Index Syllabus',
+                      padding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: onOpenSyllabus,
+                      icon: const Icon(Icons.account_tree_rounded, size: 16),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 6),
             SizedBox(
               width: double.infinity,
+              height: 34,
               child: OutlinedButton(
                 onPressed: onTap,
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                // Labelled for what it does. It opens the course's questions,
-                // not the Syllabus Engine corpus, which is a separate resource
-                // keyed on the syllabus version's public_id. A button promising a
-                // syllabus and landing on a question list is the same kind of
-                // dishonesty this pass has been removing elsewhere.
                 child: Text(
                   l10n.coursesBrowseQuestions,
-                  style: TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: 11),
                 ),
               ),
             ),

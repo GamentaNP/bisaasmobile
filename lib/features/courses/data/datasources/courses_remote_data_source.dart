@@ -35,4 +35,12 @@ class CoursesRemoteDataSource {
     );
     return page.items.map((dto) => dto.toDomain()).toList();
   }
+
+  Future<void> enrollCourse(String courseId) async {
+    await _dio.put<Map<String, dynamic>>('/quiz/me/enrollments/$courseId');
+  }
+
+  Future<void> unenrollCourse(String courseId) async {
+    await _dio.delete<Map<String, dynamic>>('/quiz/me/enrollments/$courseId');
+  }
 }

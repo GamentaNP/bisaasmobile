@@ -93,14 +93,54 @@ class WeakTopicHeatmap {
   final List<AnalyticsTopic> topics;
 }
 
+class AnalyticsQuestionType {
+  const AnalyticsQuestionType({
+    required this.questionType,
+    this.label,
+    this.totalAnswered = 0,
+    this.correctAnswers = 0,
+    this.accuracyPercent = 0,
+    this.averageTimeSeconds,
+    this.band = 'strong',
+  });
+
+  final String questionType;
+  final String? label;
+  final int totalAnswered;
+  final int correctAnswers;
+  final double accuracyPercent;
+  final int? averageTimeSeconds;
+  final String band;
+}
+
+class AnalyticsClaimVsProof {
+  const AnalyticsClaimVsProof({
+    this.claimedAvgPercent = 0,
+    this.verifiedAvgPercent = 0,
+    this.bluffGapPercent = 0,
+    this.flaggedTopicsCount = 0,
+  });
+
+  final double claimedAvgPercent;
+  final double verifiedAvgPercent;
+  final double bluffGapPercent;
+  final int flaggedTopicsCount;
+}
+
 class AnalyticsOverview {
   const AnalyticsOverview({
     required this.userStats,
     required this.categoryPerformance,
     required this.heatmap,
+    this.questionTypePerformance = const [],
+    this.claimVsProof,
+    this.betaFreeEnabled = false,
   });
 
   final AnalyticsUserStats userStats;
   final List<AnalyticsCategory> categoryPerformance;
   final WeakTopicHeatmap heatmap;
+  final List<AnalyticsQuestionType> questionTypePerformance;
+  final AnalyticsClaimVsProof? claimVsProof;
+  final bool betaFreeEnabled;
 }

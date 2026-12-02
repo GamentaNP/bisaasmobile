@@ -43,6 +43,9 @@ class AnalyticsOverviewDto {
     required this.userStats,
     required this.categoryPerformance,
     required this.heatmap,
+    this.questionTypePerformance = const [],
+    this.claimVsProof,
+    this.betaFreeEnabled = false,
   });
 
   factory AnalyticsOverviewDto.fromJson(
@@ -60,6 +63,54 @@ class AnalyticsOverviewDto {
       endpoint: endpoint,
       key: 'weak_topic_heatmap.summary',
     );
+
+    final qtRaw = j['question_type_performance'];
+    final qtList = qtRaw is List
+        ? qtRaw.whereType<Map<String, dynamic>>().map((row) {
+            final avgTimeRaw =
+                row['avg_time_seconds'] ?? row['average_time_seconds'];
+            return AnalyticsQuestionType(
+              questionType: (row['type'] ?? row['question_type'] ?? 'mcq')
+                  .toString(),
+              label: row['label']?.toString(),
+              totalAnswered: _Parse.intOf(
+                row['answered'] ?? row['total_answered'],
+              ),
+              correctAnswers: _Parse.intOf(
+                row['correct'] ?? row['correct_answers'],
+              ),
+              accuracyPercent: _Parse.doubleOf(row['accuracy_percent']),
+              averageTimeSeconds:
+                  avgTimeRaw != null ? _Parse.intOf(avgTimeRaw) : null,
+              band: (row['status'] ?? row['band'] ?? 'strong').toString(),
+            );
+          }).toList(growable: false)
+        : const <AnalyticsQuestionType>[];
+
+    final claimRaw = j['claim_vs_proof'];
+    final claimVsProof = claimRaw is Map<String, dynamic>
+        ? AnalyticsClaimVsProof(
+            claimedAvgPercent: _Parse.doubleOf(
+              claimRaw['average_claimed_percent'] ??
+                  claimRaw['claimed_avg_percent'],
+            ),
+            verifiedAvgPercent: _Parse.doubleOf(
+              claimRaw['average_verified_percent'] ??
+                  claimRaw['verified_avg_percent'],
+            ),
+            bluffGapPercent: _Parse.doubleOf(claimRaw['bluff_gap_percent']),
+            flaggedTopicsCount: claimRaw['flagged_topics_count'] != null
+                ? _Parse.intOf(claimRaw['flagged_topics_count'])
+                : (claimRaw['flagged_topics'] is List
+                    ? (claimRaw['flagged_topics'] as List).length
+                    : _Parse.intOf(claimRaw['claimed_topics_count'])),
+          )
+        : null;
+
+    final betaRaw = j['beta_access'];
+    final betaFreeEnabled = betaRaw is Map &&
+        (betaRaw['is_beta_free'] == true || betaRaw['free_for_beta'] == true);
+
     return AnalyticsOverviewDto(
       userStats: AnalyticsUserStats(
         totalAttempts: _Parse.intOf(stats['total_attempts']),
@@ -114,16 +165,25 @@ class AnalyticsOverviewDto {
               weeklyTrend: row['weekly_trend'] as String?,
             )).toList(),
       ),
+      questionTypePerformance: qtList,
+      claimVsProof: claimVsProof,
+      betaFreeEnabled: betaFreeEnabled,
     );
   }
 
   final AnalyticsUserStats userStats;
   final List<AnalyticsCategory> categoryPerformance;
   final WeakTopicHeatmap heatmap;
+  final List<AnalyticsQuestionType> questionTypePerformance;
+  final AnalyticsClaimVsProof? claimVsProof;
+  final bool betaFreeEnabled;
 
   AnalyticsOverview toDomain() => AnalyticsOverview(
         userStats: userStats,
         categoryPerformance: categoryPerformance,
         heatmap: heatmap,
+        questionTypePerformance: questionTypePerformance,
+        claimVsProof: claimVsProof,
+        betaFreeEnabled: betaFreeEnabled,
       );
 }

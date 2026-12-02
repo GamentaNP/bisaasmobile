@@ -9,4 +9,10 @@ class CoursesRepositoryImpl implements CoursesRepository {
 
   @override
   Future<List<CourseCatalogEntry>> getCourses() => _remote.getCourses();
+
+  @override
+  Future<void> enrollCourse(String courseId) => _remote.enrollCourse(courseId);
+
+  @override
+  Future<void> unenrollCourse(String courseId) => _remote.unenrollCourse(courseId);
 }

@@ -1,9 +1,16 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
+import '../../../../app/providers.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/errors/error_handler.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/contextual_doubt_sheet.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_view.dart';
 import '../../domain/entities/analytics.dart';
@@ -13,17 +20,80 @@ import '../controllers/analytics_controller.dart';
 ///
 /// Every figure shown here was computed by the server and scoped to the
 /// credential tenant. No accuracy, ranking or grade is recalculated locally.
-class AnalyticsOverviewScreen extends ConsumerWidget {
+class AnalyticsOverviewScreen extends ConsumerStatefulWidget {
   const AnalyticsOverviewScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AnalyticsOverviewScreen> createState() =>
+      _AnalyticsOverviewScreenState();
+}
+
+class _AnalyticsOverviewScreenState
+    extends ConsumerState<AnalyticsOverviewScreen> {
+  static const _uuid = Uuid();
+  bool _launching = false;
+
+  Future<void> _launchDrill({
+    String scopeLevel = 'micro',
+    String? questionType,
+  }) async {
+    if (_launching) return;
+    setState(() => _launching = true);
+    try {
+      final dio = ref.read(dioProvider);
+      final res = await dio.post<Map<String, dynamic>>(
+        '/quiz/study-planner/verification-attempts',
+        data: <String, dynamic>{
+          'scope_level': scopeLevel,
+          'question_type': ?questionType,
+          'question_count': scopeLevel == 'verification' ? 15 : 10,
+          'mode': scopeLevel == 'verification' ? 'exam' : 'practice',
+        },
+        options: Options(
+          headers: {'Idempotency-Key': 'analytics-drill-${_uuid.v4()}'},
+        ),
+      );
+      final body = res.data ?? const <String, dynamic>{};
+      final data = body['data'] is Map<String, dynamic>
+          ? body['data'] as Map<String, dynamic>
+          : body;
+      final attemptId = (data['attempt_id'] as num?)?.toInt();
+      if (attemptId != null && mounted) {
+        unawaited(context.push('/quiz/attempt/$attemptId'));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not start targeted drill: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _launching = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final async = ref.watch(analyticsOverviewProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.analyticsYourProgress)),
+      appBar: AppBar(
+        title: Text(l10n.analyticsYourProgress),
+        actions: [
+          IconButton(
+            tooltip: 'Ask AI Coach',
+            onPressed: () => showContextualDoubtSheet(
+              context,
+              surface: 'weak_area_report',
+              questionPreview:
+                  'Analyze my weak subjects, question types, and claimed-vs-verified gaps',
+            ),
+            icon: const Icon(Icons.auto_awesome_rounded),
+          ),
+        ],
+      ),
       body: async.when(
         data: (overview) => RefreshIndicator(
           onRefresh: () async {
@@ -148,6 +218,82 @@ class AnalyticsOverviewScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+              if (overview.betaFreeEnabled) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.correctGreen.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'Free Beta Mode Active — targeted question-type & verification drills are unlocked for beta testing.',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+              if (overview.claimVsProof != null) ...[
+                const SizedBox(height: 16),
+                Text('Claim vs Proof Audit', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Claimed: ${overview.claimVsProof!.claimedAvgPercent.toStringAsFixed(0)}% · Verified: ${overview.claimVsProof!.verifiedAvgPercent.toStringAsFixed(0)}% · Gap: ${overview.claimVsProof!.bluffGapPercent.toStringAsFixed(0)}%',
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton.tonalIcon(
+                          onPressed: _launching
+                              ? null
+                              : () => _launchDrill(scopeLevel: 'verification'),
+                          icon: const Icon(Icons.verified_outlined, size: 16),
+                          label: Text(_launching ? 'Starting...' : 'Verify Claimed Topics'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              if (overview.questionTypePerformance.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text('Strong & Weak Question Formats', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
+                for (final qt in overview.questionTypePerformance)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      title: Text(qt.label ?? qt.questionType),
+                      subtitle: Text(
+                        '${qt.correctAnswers}/${qt.totalAnswered} correct · ${qt.band}${qt.averageTimeSeconds != null ? ' · ${qt.averageTimeSeconds}s avg' : ''}',
+                      ),
+                      trailing: FilledButton.tonal(
+                        onPressed: _launching
+                            ? null
+                            : () => _launchDrill(
+                                  scopeLevel: 'micro',
+                                  questionType: qt.questionType,
+                                ),
+                        child: Text('${qt.accuracyPercent.toStringAsFixed(0)}% · 10Q'),
+                      ),
+                    ),
+                  ),
+              ],
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => showContextualDoubtSheet(
+                  context,
+                  surface: 'weak_area_report',
+                  questionPreview:
+                      'Analyze my weak subjects, question types, and claimed-vs-verified gaps',
+                ),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                label: const Text('Ask AI Coach About Weaknesses'),
+              ),
             ],
           ),
         ),

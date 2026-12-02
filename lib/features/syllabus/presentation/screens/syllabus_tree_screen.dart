@@ -1,8 +1,14 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../../app/localization/locale_controller.dart';
+import '../../../../app/providers.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/script_fonts.dart';
 import '../../domain/entities/syllabus.dart';
 import '../controllers/syllabus_controller.dart';
@@ -27,6 +33,45 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
   /// refresh. Keyed on id because two versions may share a code.
   final Set<int> _expanded = <int>{};
   String _query = '';
+  int? _launchingNodeId;
+  static const _uuid = Uuid();
+
+  Future<void> _launchTargetedQuiz(SyllabusNode node, String scopeLevel) async {
+    if (_launchingNodeId != null) return;
+    setState(() => _launchingNodeId = node.id);
+    try {
+      final dio = ref.read(dioProvider);
+      final key = 'syllabus-${node.id}-$scopeLevel-${_uuid.v4()}';
+      final res = await dio.post<Map<String, dynamic>>(
+        '/quiz/study-planner/verification-attempts',
+        data: <String, dynamic>{
+          'syllabus_node_id': node.id,
+          'scope_level': scopeLevel,
+          'question_count': scopeLevel == 'micro' ? 10 : 20,
+          'mode': scopeLevel == 'verification' ? 'exam' : 'practice',
+        },
+        options: Options(headers: {'Idempotency-Key': key}),
+      );
+      final body = res.data ?? const <String, dynamic>{};
+      final data = body['data'] is Map<String, dynamic>
+          ? body['data'] as Map<String, dynamic>
+          : body;
+      final attemptId = (data['attempt_id'] as num?)?.toInt();
+      if (attemptId != null && mounted) {
+        unawaited(context.push('/quiz/attempt/$attemptId'));
+      } else if (mounted) {
+        unawaited(context.push('/quiz/browse?syllabus_node_id=${node.id}'));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not start $scopeLevel quiz: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _launchingNodeId = null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +128,8 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
           expanded: true,
           onToggle: null,
           onOpen: () => _openQuestions(matches[i]),
+          onLaunchScope: _launchTargetedQuiz,
+          launchingNodeId: _launchingNodeId,
           preferNative: preferNative,
         ),
       );
@@ -102,6 +149,8 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
               if (!_expanded.remove(node.id)) _expanded.add(node.id);
             }),
             onOpen: () => _openQuestions(node),
+            onLaunchScope: _launchTargetedQuiz,
+            launchingNodeId: _launchingNodeId,
             preferNative: preferNative,
           ),
       ],
@@ -259,6 +308,8 @@ class _NodeRow extends StatelessWidget {
     required this.expanded,
     required this.onOpen,
     required this.preferNative,
+    required this.onLaunchScope,
+    this.launchingNodeId,
     this.onToggle,
   });
 
@@ -267,6 +318,8 @@ class _NodeRow extends StatelessWidget {
   final VoidCallback? onToggle;
   final VoidCallback onOpen;
   final bool preferNative;
+  final Future<void> Function(SyllabusNode node, String scopeLevel) onLaunchScope;
+  final int? launchingNodeId;
 
   @override
   Widget build(BuildContext context) {
@@ -274,6 +327,7 @@ class _NodeRow extends StatelessWidget {
     final theme = Theme.of(context);
     final title = _title(preferNative);
     final indent = 16.0 + (node.depth.clamp(0, 5) * 14);
+    final isLaunching = launchingNodeId == node.id;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,43 +336,94 @@ class _NodeRow extends StatelessWidget {
           onTap: onToggle,
           child: Padding(
             padding: EdgeInsets.fromLTRB(indent, 10, 16, 10),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (node.hasChildren)
-                  Icon(
-                    expanded ? Icons.expand_more : Icons.chevron_right,
-                    size: 20,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  )
-                else
-                  const SizedBox(width: 20),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: ScriptFonts.forText(
-                          theme.textTheme.bodyLarge ?? const TextStyle(),
-                          title,
+                Row(
+                  children: [
+                    if (node.hasChildren)
+                      Icon(
+                        expanded ? Icons.expand_more : Icons.chevron_right,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )
+                    else
+                      const SizedBox(width: 20),
+                    const SizedBox(width: 4),
+                    if (node.nodeCode != null && node.nodeCode!.isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.brand.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
                         ),
-                      ),
-                      if (_meta.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            _meta,
-                            style: theme.textTheme.labelSmall,
+                        child: Text(
+                          node.nodeCode!,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.brand,
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 8),
                     ],
-                  ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: ScriptFonts.forText(
+                              theme.textTheme.bodyLarge ?? const TextStyle(),
+                              title,
+                            ),
+                          ),
+                          if (_meta.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                _meta,
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (node.questionCount > 0)
+                      TextButton(
+                        onPressed: onOpen,
+                        child: Text(l10n.practice),
+                      ),
+                  ],
                 ),
                 if (node.questionCount > 0)
-                  TextButton(
-                    onPressed: onOpen,
-                    child: Text(l10n.practice),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 24, top: 6),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(isLaunching ? 'Starting...' : 'Micro 10 Qs', style: const TextStyle(fontSize: 11)),
+                          avatar: const Icon(Icons.bolt_rounded, size: 14),
+                          onPressed: isLaunching ? null : () => onLaunchScope(node, 'micro'),
+                        ),
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          label: const Text('Chapter Test', style: TextStyle(fontSize: 11)),
+                          avatar: const Icon(Icons.quiz_outlined, size: 14),
+                          onPressed: isLaunching ? null : () => onLaunchScope(node, 'chapter'),
+                        ),
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          label: const Text('Verify Claim', style: TextStyle(fontSize: 11)),
+                          avatar: const Icon(Icons.verified_outlined, size: 14),
+                          onPressed: isLaunching ? null : () => onLaunchScope(node, 'verification'),
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
@@ -331,6 +436,8 @@ class _NodeRow extends StatelessWidget {
               expanded: false,
               onToggle: null,
               onOpen: onOpen,
+              onLaunchScope: onLaunchScope,
+              launchingNodeId: launchingNodeId,
               preferNative: preferNative,
             ),
       ],
