@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/flip_countdown.dart';
 import '../../domain/entities/battle.dart';
 
 /// The server's `alpha`/`bravo` team keys are protocol values, not copy.
@@ -105,10 +106,27 @@ class BattleScoreBoard extends StatelessWidget {
               color: timerPct < 0.2 ? AppColors.wrongRed : AppColors.brand,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.battleTimer(secondsLeft, total - secondsLeft, total),
-            style: const TextStyle(fontSize: 11, color: AppColors.textTertiaryDark),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              FlipTimerClock(
+                secondsLeft: secondsLeft,
+                urgentSeconds: 5,
+                warningSeconds: 10,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  l10n.battleTimer(secondsLeft, total - secondsLeft, total),
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textTertiaryDark,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -160,7 +178,11 @@ class _PlayerChip extends StatelessWidget {
             backgroundColor: color.withValues(alpha: 0.2),
             child: Text(
               name[0].toUpperCase(),
-              style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(width: 6),
@@ -176,7 +198,11 @@ class _PlayerChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             l10n.commonPoints(player.score),
-            style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11),
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 11,
+            ),
           ),
         ],
       ),

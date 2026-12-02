@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 
 class DoubtActionCard {
   const DoubtActionCard({
@@ -164,13 +165,13 @@ class _ContextualDoubtSheetState extends ConsumerState<_ContextualDoubtSheet> {
       }
 
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
       setState(() {
         _sending = false;
         _turns.add(
           _DoubtTurn(
             isUser: false,
-            text: (data['reply'] ?? 'Here is a breakdown of this concept.')
-                .toString(),
+            text: (data['reply'] ?? l10n.doubtDefaultReply).toString(),
             actions: actions,
             fallback: data['fallback'] == true,
           ),
@@ -187,6 +188,7 @@ class _ContextualDoubtSheetState extends ConsumerState<_ContextualDoubtSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
@@ -224,14 +226,13 @@ class _ContextualDoubtSheetState extends ConsumerState<_ContextualDoubtSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'AI Doubt & Mistake Coach',
+                          l10n.doubtSheetTitle,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          widget.questionPreview ??
-                              'Understands your mistake, weak question formats & claims',
+                          widget.questionPreview ?? l10n.doubtSheetSubtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -251,7 +252,10 @@ class _ContextualDoubtSheetState extends ConsumerState<_ContextualDoubtSheet> {
             const Divider(),
             if (_turns.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -276,8 +280,9 @@ class _ContextualDoubtSheetState extends ConsumerState<_ContextualDoubtSheet> {
                 itemBuilder: (context, idx) {
                   final t = _turns[idx];
                   return Align(
-                    alignment:
-                        t.isUser ? Alignment.centerRight : Alignment.centerLeft,
+                    alignment: t.isUser
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
@@ -319,7 +324,9 @@ class _ContextualDoubtSheetState extends ConsumerState<_ContextualDoubtSheet> {
                                     child: Text(
                                       '${act.title ?? 'Generated Quiz'}${act.questionCount != null ? ' (${act.questionCount} Qs)' : ''}',
                                       style: theme.textTheme.labelMedium
-                                          ?.copyWith(fontWeight: FontWeight.w700),
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                     ),
                                   ),
                                   if (act.attemptId != null)
@@ -334,7 +341,7 @@ class _ContextualDoubtSheetState extends ConsumerState<_ContextualDoubtSheet> {
                                         Icons.play_arrow_rounded,
                                         size: 16,
                                       ),
-                                      label: const Text('Start'),
+                                      label: Text(l10n.commonStart),
                                     ),
                                 ],
                               ),
@@ -349,10 +356,16 @@ class _ContextualDoubtSheetState extends ConsumerState<_ContextualDoubtSheet> {
             ),
             if (_error != null)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.wrongRed, fontSize: 12),
+                  style: const TextStyle(
+                    color: AppColors.wrongRed,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             Padding(
@@ -362,10 +375,10 @@ class _ContextualDoubtSheetState extends ConsumerState<_ContextualDoubtSheet> {
                   Expanded(
                     child: TextField(
                       controller: _inputCtrl,
-                      decoration: const InputDecoration(
-                        hintText: 'Ask why or ask for a practice set...',
+                      decoration: InputDecoration(
+                        hintText: l10n.doubtInputHint,
                         isDense: true,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(),
                       ),
                       onSubmitted: _send,
                     ),

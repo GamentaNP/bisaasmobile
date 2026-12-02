@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/logging/app_logger.dart';
-import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/api_failure.dart';
 import '../../../../core/network/api_response.dart';
 import '../../../../app/providers.dart';
@@ -16,7 +15,9 @@ import '../../domain/entities/practice.dart';
 import '../../domain/repositories/practice_repository.dart';
 
 // ── Providers ─────────────────────────────────────────────────────────────────
-final practiceRemoteDataSourceProvider = Provider<PracticeRemoteDataSource>((ref) {
+final practiceRemoteDataSourceProvider = Provider<PracticeRemoteDataSource>((
+  ref,
+) {
   return PracticeRemoteDataSource(ref.watch(dioProvider));
 });
 
@@ -25,15 +26,18 @@ final practiceRepositoryProvider = Provider<PracticeRepository>((ref) {
 });
 
 // Future providers for read-only surfaces
-final practiceBookmarksProvider = FutureProvider<Paginated<BookmarkedQuestion>>((ref) async {
-  final repo = ref.watch(practiceRepositoryProvider);
-  return repo.getBookmarks(perPage: 20);
-});
+final practiceBookmarksProvider = FutureProvider<Paginated<BookmarkedQuestion>>(
+  (ref) async {
+    final repo = ref.watch(practiceRepositoryProvider);
+    return repo.getBookmarks(perPage: 20);
+  },
+);
 
-final practiceAttemptHistoryProvider = FutureProvider<Paginated<PracticeAttemptHistoryItem>>((ref) async {
-  final repo = ref.watch(practiceRepositoryProvider);
-  return repo.getAttemptHistory(perPage: 20);
-});
+final practiceAttemptHistoryProvider =
+    FutureProvider<Paginated<PracticeAttemptHistoryItem>>((ref) async {
+      final repo = ref.watch(practiceRepositoryProvider);
+      return repo.getAttemptHistory(perPage: 20);
+    });
 
 // ── Controller state ──────────────────────────────────────────────────────────
 
@@ -95,18 +99,30 @@ class PracticeState {
       isLoading: isLoading ?? this.isLoading,
       error: error == _sentinel ? this.error : error as String?,
       bookmarks: bookmarks ?? this.bookmarks,
-      bookmarksPagination: bookmarksPagination == _sentinel ? this.bookmarksPagination : bookmarksPagination as Pagination?,
+      bookmarksPagination: bookmarksPagination == _sentinel
+          ? this.bookmarksPagination
+          : bookmarksPagination as Pagination?,
       isBookmarksLoading: isBookmarksLoading ?? this.isBookmarksLoading,
-      bookmarksError: bookmarksError == _sentinel ? this.bookmarksError : bookmarksError as String?,
+      bookmarksError: bookmarksError == _sentinel
+          ? this.bookmarksError
+          : bookmarksError as String?,
       history: history ?? this.history,
-      historyPagination: historyPagination == _sentinel ? this.historyPagination : historyPagination as Pagination?,
+      historyPagination: historyPagination == _sentinel
+          ? this.historyPagination
+          : historyPagination as Pagination?,
       isHistoryLoading: isHistoryLoading ?? this.isHistoryLoading,
-      historyError: historyError == _sentinel ? this.historyError : historyError as String?,
+      historyError: historyError == _sentinel
+          ? this.historyError
+          : historyError as String?,
       isTogglingBookmark: isTogglingBookmark ?? this.isTogglingBookmark,
-      toggleError: toggleError == _sentinel ? this.toggleError : toggleError as String?,
+      toggleError: toggleError == _sentinel
+          ? this.toggleError
+          : toggleError as String?,
       isStartingSession: isStartingSession ?? this.isStartingSession,
       isCompletingSession: isCompletingSession ?? this.isCompletingSession,
-      startError: startError == _sentinel ? this.startError : startError as String?,
+      startError: startError == _sentinel
+          ? this.startError
+          : startError as String?,
     );
   }
 }
@@ -116,7 +132,8 @@ class PracticeController extends Notifier<PracticeState> {
   PracticeState build() => const PracticeState();
 
   PracticeRepository get _repo => ref.read(practiceRepositoryProvider);
-  PracticeRemoteDataSource get _remote => ref.read(practiceRemoteDataSourceProvider);
+  PracticeRemoteDataSource get _remote =>
+      ref.read(practiceRemoteDataSourceProvider);
   static const _uuid = Uuid();
 
   /// One key per logical drill start. The screen retries by calling
@@ -124,37 +141,54 @@ class PracticeController extends Notifier<PracticeState> {
   /// on that second call.
   final Map<String, String> _drillKeys = <String, String>{};
 
-  /// Answer writes are keyed per (attempt, question) so a retry cannot consume
-  /// a second question on the server.
-  final Map<String, String> _answerKeys = <String, String>{};
-
-  /// Completion credits the server's score; the key is stable per attempt and
-  /// the cached verdict is replayed when the write reports a conflict.
-  final Map<String, PracticeResult> _completionResults = <String, PracticeResult>{};
+  /// Preserve the original timing and key for each logical answer retry.
+  final Map<(String, int, String), ({String key, int? seconds})>
+  _answerRequests = {};
 
   Future<void> fetchBookmarks({String? cursor, bool append = false}) async {
     state = state.copyWith(isBookmarksLoading: true, bookmarksError: null);
     try {
       final paginated = await _repo.getBookmarks(cursor: cursor, perPage: 20);
-      final newList = append ? [...state.bookmarks, ...paginated.items] : paginated.items;
-      state = state.copyWith(bookmarks: newList, bookmarksPagination: paginated.pagination, isBookmarksLoading: false);
+      final newList = append
+          ? [...state.bookmarks, ...paginated.items]
+          : paginated.items;
+      state = state.copyWith(
+        bookmarks: newList,
+        bookmarksPagination: paginated.pagination,
+        isBookmarksLoading: false,
+      );
     } catch (e, st) {
       AppLogger.w('practice fetchBookmarks failed: $e');
       debugStack(st);
-      state = state.copyWith(isBookmarksLoading: false, bookmarksError: errorMessage(e));
+      state = state.copyWith(
+        isBookmarksLoading: false,
+        bookmarksError: errorMessage(e),
+      );
     }
   }
 
   Future<void> fetchHistory({String? cursor, bool append = false}) async {
     state = state.copyWith(isHistoryLoading: true, historyError: null);
     try {
-      final paginated = await _repo.getAttemptHistory(cursor: cursor, perPage: 20);
-      final newList = append ? [...state.history, ...paginated.items] : paginated.items;
-      state = state.copyWith(history: newList, historyPagination: paginated.pagination, isHistoryLoading: false);
+      final paginated = await _repo.getAttemptHistory(
+        cursor: cursor,
+        perPage: 20,
+      );
+      final newList = append
+          ? [...state.history, ...paginated.items]
+          : paginated.items;
+      state = state.copyWith(
+        history: newList,
+        historyPagination: paginated.pagination,
+        isHistoryLoading: false,
+      );
     } catch (e, st) {
       AppLogger.w('practice fetchHistory failed: $e');
       debugStack(st);
-      state = state.copyWith(isHistoryLoading: false, historyError: errorMessage(e));
+      state = state.copyWith(
+        isHistoryLoading: false,
+        historyError: errorMessage(e),
+      );
     }
   }
 
@@ -177,7 +211,10 @@ class PracticeController extends Notifier<PracticeState> {
     } catch (e, st) {
       AppLogger.w('practice setBookmark $questionId failed: $e');
       debugStack(st);
-      state = state.copyWith(isTogglingBookmark: false, toggleError: errorMessage(e));
+      state = state.copyWith(
+        isTogglingBookmark: false,
+        toggleError: errorMessage(e),
+      );
       return false;
     }
   }
@@ -200,8 +237,12 @@ class PracticeController extends Notifier<PracticeState> {
     int count = 10,
   }) async {
     state = state.copyWith(isStartingSession: true, startError: null);
-    final intent = '$title|$courseId|$categoryId|$topicId|$difficulty|$search|$count';
-    final key = _drillKeys.putIfAbsent(intent, () => 'practice-start-${_uuid.v4()}');
+    final intent =
+        '$title|$courseId|$categoryId|$topicId|$difficulty|$search|$count';
+    final key = _drillKeys.putIfAbsent(
+      intent,
+      () => 'practice-start-${_uuid.v4()}',
+    );
     try {
       late final PracticeDrill drill;
       if (topicId != null) {
@@ -246,7 +287,10 @@ class PracticeController extends Notifier<PracticeState> {
     } catch (e, st) {
       AppLogger.w('practice startDrill failed: $e');
       debugStack(st);
-      state = state.copyWith(isStartingSession: false, startError: errorMessage(e));
+      state = state.copyWith(
+        isStartingSession: false,
+        startError: errorMessage(e),
+      );
       return null;
     }
   }
@@ -272,7 +316,10 @@ class PracticeController extends Notifier<PracticeState> {
     } catch (e, st) {
       AppLogger.w('practice startBookmarkDrill failed: $e');
       debugStack(st);
-      state = state.copyWith(isStartingSession: false, startError: errorMessage(e));
+      state = state.copyWith(
+        isStartingSession: false,
+        startError: errorMessage(e),
+      );
       return null;
     }
   }
@@ -288,26 +335,26 @@ class PracticeController extends Notifier<PracticeState> {
     required String answer,
     int? timeTakenSeconds,
   }) async {
-    final logicalKey = '$attemptId:$questionId';
-    final idempotencyKey = _answerKeys.putIfAbsent(
-      logicalKey,
-      () => 'practice-answer-$attemptId-$questionId-${_uuid.v4()}',
+    final request = _answerRequests.putIfAbsent(
+      (attemptId, questionId, answer),
+      () => (
+        key: 'practice-answer-$attemptId-$questionId-${_uuid.v4()}',
+        seconds: timeTakenSeconds,
+      ),
     );
     try {
       await _repo.submitAnswer(
         attemptId: attemptId,
         questionId: questionId,
         answer: answer,
-        timeTakenSeconds: timeTakenSeconds,
-        idempotencyKey: idempotencyKey,
+        timeTakenSeconds: request.seconds,
+        idempotencyKey: request.key,
       );
+      state = state.copyWith(error: null);
     } catch (e, st) {
-      // A keyed replay/409 means the server already stored this answer, so it
-      // is not a failure and must not be shown as one.
-      if (_isIdempotentReplay(e)) return;
       AppLogger.w('practice submitAnswer $attemptId/$questionId failed: $e');
       debugStack(st);
-      state = state.copyWith(error: errorMessage(e));
+      state = state.copyWith(error: toApiException(e).message);
       rethrow;
     }
   }
@@ -323,19 +370,17 @@ class PracticeController extends Notifier<PracticeState> {
         attemptId: attemptId,
         idempotencyKey: 'practice-complete-$attemptId',
       );
-      _completionResults[attemptId] = result;
       state = state.copyWith(isCompletingSession: false);
       // The history list now has a new row.
       await fetchHistory();
       return result;
     } catch (e, st) {
-      if (_completionResults[attemptId] != null && _isIdempotentReplay(e)) {
-        state = state.copyWith(isCompletingSession: false);
-        return _completionResults[attemptId];
-      }
       AppLogger.w('practice completeAttempt $attemptId failed: $e');
       debugStack(st);
-      state = state.copyWith(isCompletingSession: false, startError: errorMessage(e));
+      state = state.copyWith(
+        isCompletingSession: false,
+        startError: toApiException(e).message,
+      );
       return null;
     }
   }
@@ -361,17 +406,24 @@ class PracticeController extends Notifier<PracticeState> {
     } catch (e, st) {
       AppLogger.w('practice resumeDrill $attemptId failed: $e');
       debugStack(st);
-      state = state.copyWith(isStartingSession: false, startError: errorMessage(e));
+      state = state.copyWith(
+        isStartingSession: false,
+        startError: errorMessage(e),
+      );
       return null;
     }
   }
 
-  bool _isIdempotentReplay(Object error) =>
-      toApiException(error).code == ApiErrorCode.idempotencyConflict;
-
   void clearErrors() {
-    state = state.copyWith(error: null, bookmarksError: null, historyError: null, toggleError: null, startError: null);
+    state = state.copyWith(
+      error: null,
+      bookmarksError: null,
+      historyError: null,
+      toggleError: null,
+      startError: null,
+    );
   }
 }
 
-final practiceControllerProvider = NotifierProvider<PracticeController, PracticeState>(PracticeController.new);
+final practiceControllerProvider =
+    NotifierProvider<PracticeController, PracticeState>(PracticeController.new);

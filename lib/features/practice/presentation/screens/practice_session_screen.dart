@@ -16,18 +16,26 @@ import '../../../../l10n/app_localizations.dart';
 /// Explanations for a graded drill, read through the quiz data layer because
 /// this is the same results payload the review screen uses. A missing
 /// explanation is filtered out — never replaced with placeholder prose.
-final _practiceExplanationsProvider = FutureProvider.family<
-    List<({String question, String explanation})>, String>((ref, attemptId) async {
-  final rows = await QuizRemoteDataSource(ref.read(dioProvider))
-      .getAttemptReviewEntries(attemptId);
-  return rows
-      .where((row) => row.explanation != null && row.explanation!.trim().isNotEmpty)
-      .map((row) => (
-            question: row.body,
-            explanation: row.explanation!.trim(),
-          ))
-      .toList(growable: false);
-});
+final _practiceExplanationsProvider =
+    FutureProvider.family<
+      List<({String question, String explanation})>,
+      String
+    >((ref, attemptId) async {
+      final rows = await QuizRemoteDataSource(ref.read(dioProvider))
+          .getAttemptReviewEntries(attemptId);
+      return rows
+          .where(
+            (row) =>
+                row.explanation != null && row.explanation!.trim().isNotEmpty,
+          )
+          .map(
+            (row) => (
+              question: row.body,
+              explanation: row.explanation!.trim(),
+            ),
+          )
+          .toList(growable: false);
+    });
 
 /// Untimed practice drill, backed by a live server attempt.
 ///
@@ -53,7 +61,8 @@ class PracticeSessionScreen extends ConsumerStatefulWidget {
   final PracticeSessionArgs args;
 
   @override
-  ConsumerState<PracticeSessionScreen> createState() => _PracticeSessionScreenState();
+  ConsumerState<PracticeSessionScreen> createState() =>
+      _PracticeSessionScreenState();
 }
 
 class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
@@ -119,7 +128,9 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
     final startedAt = _shownAt[_index] ?? DateTime.now();
     final elapsed = DateTime.now().difference(startedAt).inSeconds;
     try {
-      await ref.read(practiceControllerProvider.notifier).submitAnswer(
+      await ref
+          .read(practiceControllerProvider.notifier)
+          .submitAnswer(
             attemptId: attemptId,
             questionId: _current.id,
             answer: answer,
@@ -159,7 +170,9 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
 
     if (attemptId.isNotEmpty) {
       setState(() => _completing = true);
-      result = await ref.read(practiceControllerProvider.notifier).completeAttempt(attemptId);
+      result = await ref
+          .read(practiceControllerProvider.notifier)
+          .completeAttempt(attemptId);
       if (mounted) setState(() => _completing = false);
     }
 
@@ -169,7 +182,9 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
     var explanations = <({String question, String explanation})>[];
     if (result != null && attemptId.isNotEmpty) {
       try {
-        explanations = await ref.read(_practiceExplanationsProvider(attemptId).future);
+        explanations = await ref.read(
+          _practiceExplanationsProvider(attemptId).future,
+        );
       } catch (_) {
         explanations = <({String question, String explanation})>[];
       }
@@ -192,31 +207,73 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-              child: Row(children: [Icon(Icons.info_outline_rounded, size: 16, color: AppColors.brand), SizedBox(width: 8), Expanded(child: Text(l10n.practiceDoesNotAffect, style: TextStyle(fontSize: 12, color: AppColors.brand)))]),
+              decoration: BoxDecoration(
+                color: AppColors.brand.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: AppColors.brand,
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.practiceDoesNotAffect,
+                      style: TextStyle(fontSize: 12, color: AppColors.brand),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
-            Text(l10n.quizQuestionsCount(widget.args.questions.length), style: const TextStyle(fontSize: 13)),
+            Text(
+              l10n.quizQuestionsCount(widget.args.questions.length),
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 4),
-            Text(l10n.practiceAnsweredSkipped(_answered, _skipped), style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            Text(
+              l10n.practiceAnsweredSkipped(_answered, _skipped),
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             if (result != null) ...[
               const SizedBox(height: 12),
               // The score comes from the server's completion payload. The client
               // never grades.
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.correctGreen.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.correctGreen.withValues(alpha: 0.25)),
+                decoration: BoxDecoration(
+                  color: AppColors.correctGreen.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.correctGreen.withValues(alpha: 0.25),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      result.score != null ? l10n.practiceScore(result.score!) : l10n.practiceGradedByServer,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.correctGreen),
+                      result.score != null
+                          ? l10n.practiceScore(result.score!)
+                          : l10n.practiceGradedByServer,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: AppColors.correctGreen,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      l10n.practiceCorrectWrongSkipped(result.correctCount, result.wrongCount, result.skippedCount),
+                      l10n.practiceCorrectWrongSkipped(
+                        result.correctCount,
+                        result.wrongCount,
+                        result.skippedCount,
+                      ),
                       style: const TextStyle(fontSize: 12),
                     ),
                   ],
@@ -226,18 +283,29 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.wrongRed.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.wrongRed.withValues(alpha: 0.25)),
+                decoration: BoxDecoration(
+                  color: AppColors.wrongRed.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.wrongRed.withValues(alpha: 0.25),
+                  ),
                 ),
                 child: Text(
                   l10n.practiceGradingFailed(completionError),
-                  style: const TextStyle(fontSize: 12, color: AppColors.wrongRed),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.wrongRed,
+                  ),
                 ),
               ),
             ] else ...[
               const SizedBox(height: 8),
               Text(
                 l10n.practiceReviewPassNote,
-                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
             // Only the server's answers list can put prose here. When the
@@ -245,8 +313,13 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
             // is empty and this whole section disappears — no placeholder.
             if (explanations.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(l10n.quizExplanation,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(
+                l10n.quizExplanation,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
               const SizedBox(height: 6),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 180),
@@ -266,21 +339,30 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.lightbulb_outline_rounded,
-                                    color: AppColors.brand, size: 16),
+                                const Icon(
+                                  Icons.lightbulb_outline_rounded,
+                                  color: AppColors.brand,
+                                  size: 16,
+                                ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       if (item.question.isNotEmpty)
-                                        Text(item.question,
-                                            style: const TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w600)),
+                                        Text(
+                                          item.question,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
                                       const SizedBox(height: 2),
-                                      Text(item.explanation,
-                                          style: const TextStyle(fontSize: 12)),
+                                      Text(
+                                        item.explanation,
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -296,7 +378,10 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(l10n.onboardingContinue)),
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(),
+            child: Text(l10n.onboardingContinue),
+          ),
           if (completionError != null)
             FilledButton(
               onPressed: () {
@@ -308,7 +393,13 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
               child: Text(l10n.retry),
             )
           else
-            FilledButton(onPressed: () { Navigator.of(c).pop(); Navigator.of(context).pop(); }, child: Text(l10n.tutorDone)),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(c).pop();
+                Navigator.of(context).pop();
+              },
+              child: Text(l10n.tutorDone),
+            ),
         ],
       ),
     );
@@ -334,7 +425,12 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
         title: Text(widget.args.title),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
-          child: LinearProgressIndicator(value: progress, minHeight: 4, backgroundColor: theme.colorScheme.surfaceContainerHighest, color: AppColors.brand),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 4,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            color: AppColors.brand,
+          ),
         ),
       ),
       body: Column(
@@ -345,17 +441,52 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.brand.withValues(alpha: 0.2))),
-                  child: Text(l10n.practiceQuestionCounter(_index + 1, qs.length), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.brand)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: AppColors.brand.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.practiceQuestionCounter(_index + 1, qs.length),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.brand,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 8),
-                Text(l10n.practiceAnsweredSkipped(_answered, _skipped), style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  l10n.practiceAnsweredSkipped(_answered, _skipped),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(color: AppColors.xpGold.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                  child: Text(l10n.practiceUntimedPractice, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.xpGold)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.xpGold.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    l10n.practiceUntimedPractice,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.xpGold,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -366,16 +497,62 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3))),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.3,
+                      ),
+                    ),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.help_outline_rounded, size: 16, color: AppColors.brand)),
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.brand.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.help_outline_rounded,
+                              size: 16,
+                              color: AppColors.brand,
+                            ),
+                          ),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(l10n.practiceQuestionNumber(_current.id), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant))),
-                          if (_current.type != null) Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(6)), child: Text(_current.type!, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600))),
+                          Expanded(
+                            child: Text(
+                              l10n.practiceQuestionNumber(_current.id),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          if (_current.type != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color:
+                                    theme.colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                _current.type!,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -385,11 +562,22 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                             // to render placeholder prose.
                             ? l10n.quizNoQuestionText
                             : _current.questionText,
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, height: 1.4),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
                       ),
                       if (_current.difficulty != null) ...[
                         const SizedBox(height: 6),
-                        Text(l10n.practiceDifficultyLabel(_current.difficulty ?? '—'), style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
+                        Text(
+                          l10n.practiceDifficultyLabel(
+                            _current.difficulty ?? '—',
+                          ),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -410,21 +598,54 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                                 : theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: _selected == option.key ? AppColors.brand : theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
+                              color: _selected == option.key
+                                  ? AppColors.brand
+                                  : theme.colorScheme.outlineVariant.withValues(
+                                      alpha: 0.3,
+                                    ),
                               width: _selected == option.key ? 1.5 : 1,
                             ),
                           ),
-                          child: Row(children: [
-                            Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(color: _selected == option.key ? AppColors.brand : theme.colorScheme.surfaceContainerHighest, shape: BoxShape.circle),
-                              child: Center(child: Text(option.key, style: TextStyle(fontWeight: FontWeight.bold, color: _selected == option.key ? Colors.white : theme.colorScheme.onSurface))),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(option.text, style: const TextStyle(fontSize: 13))),
-                            if (_selected == option.key) const Icon(Icons.check_circle_rounded, color: AppColors.brand, size: 18),
-                          ]),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: _selected == option.key
+                                      ? AppColors.brand
+                                      : theme
+                                            .colorScheme
+                                            .surfaceContainerHighest,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    option.key,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: _selected == option.key
+                                          ? Colors.white
+                                          : theme.colorScheme.onSurface,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  option.text,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                              if (_selected == option.key)
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: AppColors.brand,
+                                  size: 18,
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -436,17 +657,26 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.warnAmberBg,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.warnAmber.withValues(alpha: 0.35)),
+                      border: Border.all(
+                        color: AppColors.warnAmber.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.report_gmailerrorred_rounded, size: 18, color: AppColors.warningShadow),
+                        Icon(
+                          Icons.report_gmailerrorred_rounded,
+                          size: 18,
+                          color: AppColors.warningShadow,
+                        ),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             l10n.practiceNoOptionsNotice,
-                            style: TextStyle(fontSize: 12, color: AppColors.warningShadow),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.warningShadow,
+                            ),
                           ),
                         ),
                       ],
@@ -467,42 +697,75 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                             : AppColors.lifelineCyan.withValues(alpha: 0.25),
                       ),
                     ),
-                    child: Row(children: [
-                      if (_submitting)
-                        const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                      else
-                        Icon(_answerFailed ? Icons.error_outline_rounded : Icons.schedule_rounded,
+                    child: Row(
+                      children: [
+                        if (_submitting)
+                          const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else
+                          Icon(
+                            _answerFailed
+                                ? Icons.error_outline_rounded
+                                : Icons.schedule_rounded,
                             size: 16,
-                            color: _answerFailed ? AppColors.wrongRed : AppColors.lifelineCyan),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _answerFailed ? l10n.quizAnswerNotSent : l10n.practiceAnswerSentNotice,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: _answerFailed ? AppColors.wrongRed : AppColors.lifelineCyan,
+                            color: _answerFailed
+                                ? AppColors.wrongRed
+                                : AppColors.lifelineCyan,
+                          ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _answerFailed
+                                ? l10n.quizAnswerNotSent
+                                : l10n.practiceAnswerSentNotice,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: _answerFailed
+                                  ? AppColors.wrongRed
+                                  : AppColors.lifelineCyan,
+                            ),
                           ),
                         ),
-                      ),
-                      if (_answerFailed && !_submitting)
-                        TextButton(
-                          onPressed: _submitCurrent,
-                          child: Text(l10n.retry),
-                        ),
-                    ]),
+                        if (_answerFailed && !_submitting)
+                          TextButton(
+                            onPressed: _submitCurrent,
+                            child: Text(l10n.retry),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    OutlinedButton.icon(onPressed: _index == 0 ? null : _prev, icon: const Icon(Icons.arrow_back_rounded, size: 16), label: Text(l10n.practicePrev)),
+                    OutlinedButton.icon(
+                      onPressed: _index == 0 ? null : _prev,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                      label: Text(l10n.practicePrev),
+                    ),
                     const Spacer(),
-                    TextButton.icon(onPressed: answered ? null : _skip, icon: const Icon(Icons.skip_next_rounded, size: 16), label: Text(l10n.commonSkip)),
+                    TextButton.icon(
+                      onPressed: answered ? null : _skip,
+                      icon: const Icon(Icons.skip_next_rounded, size: 16),
+                      label: Text(l10n.commonSkip),
+                    ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
                       onPressed: _completing ? null : _next,
-                      icon: Icon(_isLast ? Icons.flag_rounded : Icons.arrow_forward_rounded, size: 16),
-                      label: Text(_completing ? l10n.practiceGrading : (_isLast ? l10n.socialFinish : l10n.socialNext)),
+                      icon: Icon(
+                        _isLast
+                            ? Icons.flag_rounded
+                            : Icons.arrow_forward_rounded,
+                        size: 16,
+                      ),
+                      label: Text(
+                        _completing
+                            ? l10n.practiceGrading
+                            : (_isLast ? l10n.socialFinish : l10n.socialNext),
+                      ),
                     ),
                   ],
                 ),
@@ -518,13 +781,16 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                       questionPreview: _current.questionText,
                     ),
                     icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-                    label: const Text('Stuck? Ask AI Doubt Companion'),
+                    label: Text(l10n.practiceAskAiCompanion),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   l10n.practiceNoEffectNote,
-                  style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],

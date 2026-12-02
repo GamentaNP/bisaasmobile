@@ -63,14 +63,42 @@ class EiceRepositoryImpl implements EiceRepository {
       _remote.gradeSprint(questionId, grade);
 
   @override
-  Future<EicePayload?> createExam(Map<String, dynamic> payload, {String? idempotencyKey}) async =>
-      _payload(await _remote.createExam(payload, idempotencyKey: idempotencyKey));
+  Future<EicePayload?> createExam(
+    Map<String, dynamic> payload, {
+    String? idempotencyKey,
+  }) async => _payload(
+    await _remote.createExam(payload, idempotencyKey: idempotencyKey),
+  );
 
   @override
-  Future<EicePayload?> upsertCommitment(Map<String, dynamic> payload, {String? idempotencyKey}) async =>
-      _payload(await _remote.upsertCommitment(payload, idempotencyKey: idempotencyKey));
+  Future<EicePayload?> updateExam(
+    int examId,
+    Map<String, dynamic> payload, {
+    String? idempotencyKey,
+  }) async => _payload(
+    await _remote.updateExam(examId, payload, idempotencyKey: idempotencyKey),
+  );
 
   @override
-  Future<EicePayload?> createVerificationAttempt(Map<String, dynamic> payload, {String? idempotencyKey}) async =>
-      _payload(await _remote.createVerificationAttempt(payload, idempotencyKey: idempotencyKey));
+  Future<void> deleteExam(int examId, {String? idempotencyKey}) =>
+      _remote.deleteExam(examId, idempotencyKey: idempotencyKey);
+
+  @override
+  Future<EicePayload?> upsertCommitment(
+    Map<String, dynamic> payload, {
+    String? idempotencyKey,
+  }) async => _payload(
+    await _remote.upsertCommitment(payload, idempotencyKey: idempotencyKey),
+  );
+
+  @override
+  Future<EicePayload?> createVerificationAttempt(
+    Map<String, dynamic> payload, {
+    String? idempotencyKey,
+  }) async => _payload(
+    await _remote.createVerificationAttempt(
+      payload,
+      idempotencyKey: idempotencyKey,
+    ),
+  );
 }

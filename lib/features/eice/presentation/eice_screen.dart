@@ -10,14 +10,13 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/feature_bridges.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/contextual_doubt_sheet.dart';
-import '../../courses/data/providers/courses_providers.dart';
-import '../../courses/domain/entities/course_catalog.dart';
 import '../data/providers/eice_providers.dart';
 import '../domain/entities/eice_data.dart';
 import '../domain/repositories/eice_repository.dart';
-import 'widgets/flip_countdown.dart';
+import '../../../shared/widgets/flip_countdown.dart';
 import 'widgets/payload_view.dart';
 import 'widgets/readiness_card.dart';
 import 'widgets/study_plan_calendar.dart';
@@ -54,15 +53,20 @@ class _EiceScreenState extends ConsumerState<EiceScreen> {
     if (mounted) setState(() => _revision++);
   }
 
-  Future<void> _openCreateGoalSheet() async {
+  Future<void> _openCreateGoalSheet() => _openGoalSheet();
+
+  Future<void> _openEditGoalSheet(Map<String, dynamic> existingGoal) =>
+      _openGoalSheet(existingGoal: existingGoal);
+
+  Future<void> _openGoalSheet({Map<String, dynamic>? existingGoal}) async {
     final repo = ref.read(eiceRepositoryProvider);
-    final created = await showModalBottomSheet<bool>(
+    final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _CreateGoalSheet(repo: repo),
+      builder: (_) => _CreateGoalSheet(repo: repo, existingGoal: existingGoal),
     );
-    if (created == true) {
+    if (saved == true) {
       _reloadAll();
     }
   }
@@ -76,17 +80,16 @@ class _EiceScreenState extends ConsumerState<EiceScreen> {
         title: Text(l10n.eiceTitle),
         actions: [
           IconButton(
-            tooltip: 'Ask AI Coach',
+            tooltip: l10n.eiceAskAiCoach,
             onPressed: () => showContextualDoubtSheet(
               context,
               surface: 'study_planner',
-              questionPreview:
-                  'Plan around my work schedule, multi-course load & upcoming exams',
+              questionPreview: 'Plan around my work schedule, multi-course load & upcoming exams',
             ),
             icon: const Icon(Icons.auto_awesome_rounded),
           ),
           IconButton(
-            tooltip: 'Add Exam Goal',
+            tooltip: l10n.eiceAddExamGoal,
             onPressed: _openCreateGoalSheet,
             icon: const Icon(Icons.add_circle_outline_rounded),
           ),
@@ -98,7 +101,10 @@ class _EiceScreenState extends ConsumerState<EiceScreen> {
         children: [
           Text(
             l10n.eiceExplain,
-            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -108,17 +114,16 @@ class _EiceScreenState extends ConsumerState<EiceScreen> {
               FilledButton.tonalIcon(
                 onPressed: _openCreateGoalSheet,
                 icon: const Icon(Icons.flag_rounded, size: 16),
-                label: const Text('New Exam Goal'),
+                label: Text(l10n.eiceNewExamGoal),
               ),
               OutlinedButton.icon(
                 onPressed: () => showContextualDoubtSheet(
                   context,
                   surface: 'study_planner',
-                  questionPreview:
-                      'Build my schedule around my job hours or launch a verification quiz',
+                  questionPreview: 'Build my schedule around my job hours or launch a verification quiz',
                 ),
                 icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-                label: const Text('Plan via AI Coach'),
+                label: Text(l10n.eicePlanViaAiCoach),
               ),
             ],
           ),
@@ -133,6 +138,8 @@ class _EiceScreenState extends ConsumerState<EiceScreen> {
             studyPlan: repo.getStudyPlan,
             onCreateVerificationAttempt: repo.createVerificationAttempt,
             onUpsertCommitment: repo.upsertCommitment,
+            onEditExam: _openEditGoalSheet,
+            onDeleteExam: repo.deleteExam,
             onReloadAll: _reloadAll,
           ),
           ReadinessCard(
@@ -339,6 +346,7 @@ class _CardListState extends State<_CardList> {
     );
   }
 }
+
 /// Triage needs a numeric exam id, which only the coach response provides, so
 /// this card resolves the id first. The coach call is cheap and idempotent, and
 /// it keeps the id derivation in one place instead of guessing one.
@@ -463,6 +471,8 @@ class StudyPlanCard extends StatefulWidget {
     required this.studyPlan,
     this.onCreateVerificationAttempt,
     this.onUpsertCommitment,
+    this.onEditExam,
+    this.onDeleteExam,
     this.onReloadAll,
   });
 
@@ -470,8 +480,19 @@ class StudyPlanCard extends StatefulWidget {
   final Future<EicePayload?> Function() combinedPlan;
   final Future<EicePayload?> Function() coach;
   final Future<EicePayload?> Function(int examId) studyPlan;
-  final Future<EicePayload?> Function(Map<String, dynamic>, {String? idempotencyKey})? onCreateVerificationAttempt;
-  final Future<EicePayload?> Function(Map<String, dynamic>, {String? idempotencyKey})? onUpsertCommitment;
+  final Future<EicePayload?> Function(
+    Map<String, dynamic>, {
+    String? idempotencyKey,
+  })?
+  onCreateVerificationAttempt;
+  final Future<EicePayload?> Function(
+    Map<String, dynamic>, {
+    String? idempotencyKey,
+  })?
+  onUpsertCommitment;
+  final ValueChanged<Map<String, dynamic>>? onEditExam;
+  final Future<void> Function(int examId, {String? idempotencyKey})?
+  onDeleteExam;
   final VoidCallback? onReloadAll;
 
   @override
@@ -583,15 +604,109 @@ class _StudyPlanCardState extends State<StudyPlanCard> {
                 ],
               ),
             if (!loading && err == null && data != null) ...[
-              if (data!.examName != null)
+              if (data!.examSummaries.isNotEmpty) ...[
+                for (final exam in data!.examSummaries)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                exam['exam_name']?.toString() ??
+                                    data!.examName ??
+                                    l10n.eiceStudyPlan,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                              if (exam['target_date'] != null)
+                                Text(
+                                  exam['target_date'].toString(),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (widget.onEditExam != null && exam['id'] != null)
+                          IconButton(
+                            tooltip: l10n.eiceEditGoalTooltip,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: busyAction
+                                ? null
+                                : () => widget.onEditExam!(exam),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                          ),
+                        if (widget.onDeleteExam != null &&
+                            (exam['id'] as num?) != null)
+                          IconButton(
+                            tooltip: l10n.eiceDeleteGoalTooltip,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: busyAction
+                                ? null
+                                : () => _confirmDeleteExam(
+                                    (exam['id'] as num).toInt(),
+                                    exam['exam_name']?.toString() ?? '',
+                                  ),
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                              color: colorScheme.error,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ] else if (data!.examName != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    data!.examName!,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurface,
-                    ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          data!.examName!,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      if (widget.onEditExam != null && data!.examId != null)
+                        IconButton(
+                          tooltip: l10n.eiceEditGoalTooltip,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: busyAction
+                              ? null
+                              : () => widget.onEditExam!(<String, dynamic>{
+                                  'id': data!.examId,
+                                  'exam_name': data!.examName,
+                                  'target_date': data!.targetDate,
+                                }),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                        ),
+                      if (widget.onDeleteExam != null && data!.examId != null)
+                        IconButton(
+                          tooltip: l10n.eiceDeleteGoalTooltip,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: busyAction
+                              ? null
+                              : () => _confirmDeleteExam(
+                                  data!.examId!,
+                                  data!.examName!,
+                                ),
+                          icon: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: colorScheme.error,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               FlipCountdown(
@@ -599,6 +714,18 @@ class _StudyPlanCardState extends State<StudyPlanCard> {
                 daysRemaining: data!.daysRemaining,
                 timezoneLabel: data!.timezoneLabel,
               ),
+              if (data!.commitments.isNotEmpty &&
+                  data!.commitments.first['due_at_utc'] != null) ...[
+                const SizedBox(height: 10),
+                FlipCountdown(
+                  targetDate: data!.commitments.first['due_at_utc']?.toString(),
+                  daysRemaining: 0,
+                  headerLabel:
+                      '${data!.commitments.first['title'] ?? l10n.eiceDailyContractTitle} · ${data!.commitments.first['target_local_time'] ?? ''}',
+                  timezoneLabel: data!.commitments.first['timezone']
+                      ?.toString(),
+                ),
+              ],
               const SizedBox(height: 12),
               StudyPlanCalendar(payload: data!),
               if (data!.isBetaFreeEnabled ||
@@ -627,6 +754,51 @@ class _StudyPlanCardState extends State<StudyPlanCard> {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteExam(int examId, String examName) async {
+    final del = widget.onDeleteExam;
+    if (del == null || busyAction) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.eiceDeleteGoalTitle),
+        content: Text(l10n.eiceDeleteGoalMessage(examName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.eiceDeleteGoalConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => busyAction = true);
+    try {
+      await del(
+        examId,
+        idempotencyKey: 'eice-del-$examId-${_uuid.v4()}',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.eiceGoalDeletedSnack)),
+        );
+      }
+      widget.onReloadAll?.call();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyError(e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busyAction = false);
+    }
   }
 
   Future<void> _launchVerification({int? examId}) async {
@@ -660,20 +832,46 @@ class _StudyPlanCardState extends State<StudyPlanCard> {
   Future<void> _lockCommitment({int? examId}) async {
     final upsert = widget.onUpsertCommitment;
     if (upsert == null || busyAction) return;
+    final activeCommit = data?.commitments.isNotEmpty == true
+        ? data!.commitments.first
+        : null;
+    final initialTime =
+        activeCommit?['target_local_time']?.toString() ??
+        data?.scientificScheduleMeta?['daily_cutoff_time']?.toString() ??
+        '21:30';
+    final initialQuestions =
+        (activeCommit?['required_questions'] as num?)?.toInt() ?? 35;
+    final initialMinutes =
+        (activeCommit?['required_minutes'] as num?)?.toInt() ?? 90;
+
+    final picked =
+        await showModalBottomSheet<({String time, int questions, int minutes})>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => _CommitmentSheet(
+            initialTime: initialTime,
+            initialQuestions: initialQuestions,
+            initialMinutes: initialMinutes,
+          ),
+        );
+    if (picked == null || !mounted) return;
+
     setState(() => busyAction = true);
     try {
       await upsert(
         <String, dynamic>{
           'quiz_target_exam_id': ?examId,
-          'target_local_time': '21:30',
-          'required_questions': 35,
-          'required_minutes': 90,
+          'target_local_time': picked.time,
+          'required_questions': picked.questions,
+          'required_minutes': picked.minutes,
         },
         idempotencyKey: 'eice-commit-${examId ?? 0}-${_uuid.v4()}',
       );
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Today's local study contract locked!")),
+          SnackBar(content: Text(l10n.eiceContractLockedSnack)),
         );
       }
       widget.onReloadAll?.call();
@@ -704,6 +902,7 @@ class _EnhancedPlannerPanels extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final comp = payload.competitionTarget;
     final budgets = payload.perExamBudget;
@@ -715,7 +914,8 @@ class _EnhancedPlannerPanels extends StatelessWidget {
     final claimGap = claimRaw is Map<String, dynamic>
         ? (claimRaw['bluff_gap_percent'] as num?)?.toDouble()
         : null;
-    final primaryExamId = payload.examId ??
+    final primaryExamId =
+        payload.examId ??
         (payload.examSummaries.isNotEmpty
             ? (payload.examSummaries.first['id'] as num?)?.toInt()
             : null);
@@ -731,14 +931,21 @@ class _EnhancedPlannerPanels extends StatelessWidget {
               color: AppColors.correctGreen.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.verified_rounded, size: 15, color: AppColors.correctGreen),
-                SizedBox(width: 6),
+                const Icon(
+                  Icons.verified_rounded,
+                  size: 15,
+                  color: AppColors.correctGreen,
+                ),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Free Beta Access active — full AI coaching, verification & multi-course tools unlocked.',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                    l10n.eiceBetaActiveBanner,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
@@ -749,28 +956,37 @@ class _EnhancedPlannerPanels extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+              color: theme.colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.45,
+              ),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  comp['tier_label']?.toString() ?? 'Competition Target & Training Load',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  comp['tier_label']?.toString() ?? l10n.eiceCompetitionTarget,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Posts: ${comp['vacant_posts'] ?? '—'} · Applicants: ${comp['estimated_applicants'] ?? '—'} · Target Accuracy: ${comp['recommended_accuracy_target'] ?? '—'}%',
+                  l10n.eiceCompetitionSummary(
+                    comp['vacant_posts']?.toString() ?? '—',
+                    comp['estimated_applicants']?.toString() ?? '—',
+                    comp['recommended_accuracy_target']?.toString() ?? '—',
+                  ),
                   style: const TextStyle(fontSize: 11),
                 ),
               ],
             ),
           ),
         if (budgets.isNotEmpty) ...[
-          const Text(
-            'Multi-Course Daily Split',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+          Text(
+            l10n.eiceMultiCourseSplit,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Wrap(
@@ -781,7 +997,12 @@ class _EnhancedPlannerPanels extends StatelessWidget {
                 Chip(
                   visualDensity: VisualDensity.compact,
                   label: Text(
-                    '${b['exam_name'] ?? b['course_name'] ?? 'Track'}: ${b['allocated_questions'] ?? 0} Qs · ${b['allocated_minutes'] ?? 0}m',
+                    l10n.eiceTrackBudgetChip(
+                      (b['exam_name'] ?? b['course_name'] ?? l10n.courses)
+                          .toString(),
+                      (b['allocated_questions'] as num?)?.toInt() ?? 0,
+                      (b['allocated_minutes'] as num?)?.toInt() ?? 0,
+                    ),
                     style: const TextStyle(fontSize: 11),
                   ),
                 ),
@@ -790,9 +1011,9 @@ class _EnhancedPlannerPanels extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         if (windows.isNotEmpty) ...[
-          const Text(
-            'Scientific Study Windows (Local Time)',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+          Text(
+            l10n.eiceScientificWindows,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           for (final w in windows.take(4))
@@ -801,11 +1022,20 @@ class _EnhancedPlannerPanels extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.schedule_rounded, size: 15, color: AppColors.brand),
+                  const Icon(
+                    Icons.schedule_rounded,
+                    size: 15,
+                    color: AppColors.brand,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${w['window_local'] ?? ''} · ${w['label'] ?? 'Study block'} (${w['minutes'] ?? 0}m · ${w['questions'] ?? 0} Qs)',
+                      l10n.eiceStudyWindowRow(
+                        w['window_local']?.toString() ?? '',
+                        w['label']?.toString() ?? l10n.eiceDailyMinutesLabel,
+                        (w['minutes'] as num?)?.toInt() ?? 0,
+                        (w['questions'] as num?)?.toInt() ?? 0,
+                      ),
                       style: const TextStyle(fontSize: 11),
                     ),
                   ),
@@ -825,12 +1055,19 @@ class _EnhancedPlannerPanels extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.notifications_active_rounded, size: 15, color: AppColors.goldShadow),
+                  const Icon(
+                    Icons.notifications_active_rounded,
+                    size: 15,
+                    color: AppColors.goldShadow,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${a['title'] ?? a['type'] ?? 'Reminder'} (${a['trigger_local'] ?? ''}): ${a['body'] ?? a['message'] ?? ''}',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      '${a['title'] ?? a['type'] ?? ''} (${a['trigger_local'] ?? ''}): ${a['body'] ?? a['message'] ?? ''}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -854,8 +1091,8 @@ class _EnhancedPlannerPanels extends StatelessWidget {
               children: [
                 Text(
                   claimGap != null && claimGap >= 15
-                      ? 'Teacher Audit: Claim vs Proof Gap ${claimGap.toStringAsFixed(0)}%'
-                      : 'Daily Contract & Claim Verification',
+                      ? l10n.eiceTeacherAuditGap(claimGap.toStringAsFixed(0))
+                      : l10n.eiceDailyContractTitle,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -868,7 +1105,13 @@ class _EnhancedPlannerPanels extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      '${c['local_date'] ?? ''} · Due ${c['target_local_time'] ?? ''} · ${c['questions_completed'] ?? 0}/${c['required_questions'] ?? 0} Qs (${c['status'] ?? 'pending'})',
+                      l10n.eiceCommitmentSummary(
+                        c['local_date']?.toString() ?? '',
+                        c['target_local_time']?.toString() ?? '',
+                        (c['questions_completed'] as num?)?.toInt() ?? 0,
+                        (c['required_questions'] as num?)?.toInt() ?? 0,
+                        c['status']?.toString() ?? '—',
+                      ),
                       style: const TextStyle(fontSize: 11),
                     ),
                   ),
@@ -884,12 +1127,16 @@ class _EnhancedPlannerPanels extends StatelessWidget {
             FilledButton.tonalIcon(
               onPressed: busyAction ? null : () => onVerifyExam(primaryExamId),
               icon: const Icon(Icons.verified_user_rounded, size: 16),
-              label: Text(busyAction ? 'Starting...' : 'Verify Claim Quiz'),
+              label: Text(
+                busyAction ? l10n.commonStarting : l10n.eiceVerifyClaimQuiz,
+              ),
             ),
             OutlinedButton.icon(
-              onPressed: busyAction ? null : () => onLockCommitment(primaryExamId),
+              onPressed: busyAction
+                  ? null
+                  : () => onLockCommitment(primaryExamId),
               icon: const Icon(Icons.lock_clock_rounded, size: 16),
-              label: const Text("Lock Today's Target"),
+              label: Text(l10n.eiceLockTodayTarget),
             ),
           ],
         ),
@@ -899,8 +1146,9 @@ class _EnhancedPlannerPanels extends StatelessWidget {
 }
 
 class _CreateGoalSheet extends ConsumerStatefulWidget {
-  const _CreateGoalSheet({required this.repo});
+  const _CreateGoalSheet({required this.repo, this.existingGoal});
   final EiceRepository repo;
+  final Map<String, dynamic>? existingGoal;
 
   @override
   ConsumerState<_CreateGoalSheet> createState() => _CreateGoalSheetState();
@@ -908,7 +1156,8 @@ class _CreateGoalSheet extends ConsumerStatefulWidget {
 
 class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
   static const _uuid = Uuid();
-  final _nameCtrl = TextEditingController(text: 'Civil Engineering Goal');
+  final _nameCtrl = TextEditingController();
+  bool _initializedGoalName = false;
   final _dateCtrl = TextEditingController(
     text: DateTime.now()
         .add(const Duration(days: 90))
@@ -922,11 +1171,66 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
   final _questionsCtrl = TextEditingController(text: '45');
   final _shiftStartCtrl = TextEditingController(text: '09:00');
   final _shiftEndCtrl = TextEditingController(text: '17:00');
+  final _cutoffTimeCtrl = TextEditingController(text: '21:30');
   int? _selectedCourseId;
   String _employmentStatus = 'working';
   String _chronotype = 'morning';
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingGoal;
+    if (existing != null) {
+      final name = existing['exam_name']?.toString();
+      if (name != null && name.isNotEmpty) _nameCtrl.text = name;
+      final date = existing['target_date']?.toString();
+      if (date != null && date.isNotEmpty) _dateCtrl.text = date;
+      if (existing['daily_minutes'] != null) {
+        _minutesCtrl.text = existing['daily_minutes'].toString();
+      }
+      if (existing['daily_question_goal'] != null) {
+        _questionsCtrl.text = existing['daily_question_goal'].toString();
+      }
+      if (existing['vacant_posts'] != null) {
+        _postsCtrl.text = existing['vacant_posts'].toString();
+      }
+      if (existing['estimated_applicants'] != null) {
+        _applicantsCtrl.text = existing['estimated_applicants'].toString();
+      }
+      _selectedCourseId =
+          (existing['course_id'] as num?)?.toInt() ??
+          (existing['quiz_course_id'] as num?)?.toInt();
+      final ws = existing['work_schedule'];
+      if (ws is Map) {
+        final emp = ws['employment_status']?.toString();
+        _employmentStatus = (emp == 'student' || emp == 'full_time_prep')
+            ? 'student'
+            : 'working';
+        final sStart = ws['shift_start']?.toString();
+        if (sStart != null && sStart.isNotEmpty) _shiftStartCtrl.text = sStart;
+        final sEnd = ws['shift_end']?.toString();
+        if (sEnd != null && sEnd.isNotEmpty) _shiftEndCtrl.text = sEnd;
+        final cutoff = ws['daily_cutoff_time']?.toString();
+        if (cutoff != null && cutoff.isNotEmpty) _cutoffTimeCtrl.text = cutoff;
+        _chronotype = ws['chronotype']?.toString() == 'night'
+            ? 'night'
+            : 'morning';
+      }
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initializedGoalName) {
+      _initializedGoalName = true;
+      if (widget.existingGoal == null && _nameCtrl.text.isEmpty) {
+        _nameCtrl.text = AppLocalizations.of(context)!.eiceDefaultGoalName;
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -938,44 +1242,60 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
     _questionsCtrl.dispose();
     _shiftStartCtrl.dispose();
     _shiftEndCtrl.dispose();
+    _cutoffTimeCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _submit(List<CourseCatalogEntry> courses) async {
     if (_saving) return;
-    final courseId = _selectedCourseId ??
+    final courseId =
+        _selectedCourseId ??
         (courses.isNotEmpty ? int.tryParse(courses.first.id) : null);
     if (courseId == null) {
-      setState(() => _error = 'Please wait for course list or select a course first.');
+      setState(() => _error = AppLocalizations.of(context)!.eiceNoData);
       return;
     }
     setState(() {
       _saving = true;
       _error = null;
     });
-    try {
-      await widget.repo.createExam(
-        <String, dynamic>{
-          'exam_name': _nameCtrl.text.trim(),
-          'quiz_course_id': courseId,
-          'target_date': _dateCtrl.text.trim(),
-          'daily_question_goal': (int.tryParse(_questionsCtrl.text) ?? 45).clamp(1, 500),
-          'daily_minutes': (int.tryParse(_minutesCtrl.text) ?? 120).clamp(10, 720),
-          'vacant_posts': int.tryParse(_postsCtrl.text),
-          'estimated_applicants': int.tryParse(_applicantsCtrl.text),
-          'work_schedule': <String, dynamic>{
-            'employment_status': _employmentStatus,
-            if (_employmentStatus != 'student') ...{
-              'shift_start': _shiftStartCtrl.text.trim(),
-              'shift_end': _shiftEndCtrl.text.trim(),
-            },
-            'daily_cutoff_time': '21:30',
-            'chronotype': _chronotype,
-            'alerts_enabled': true,
-          },
+    final cutoff = _cutoffTimeCtrl.text.trim();
+    final payload = <String, dynamic>{
+      'exam_name': _nameCtrl.text.trim(),
+      'quiz_course_id': courseId,
+      'target_date': _dateCtrl.text.trim(),
+      'daily_question_goal': (int.tryParse(_questionsCtrl.text) ?? 45).clamp(
+        1,
+        500,
+      ),
+      'daily_minutes': (int.tryParse(_minutesCtrl.text) ?? 120).clamp(10, 720),
+      'vacant_posts': int.tryParse(_postsCtrl.text),
+      'estimated_applicants': int.tryParse(_applicantsCtrl.text),
+      'work_schedule': <String, dynamic>{
+        'employment_status': _employmentStatus,
+        if (_employmentStatus != 'student') ...{
+          'shift_start': _shiftStartCtrl.text.trim(),
+          'shift_end': _shiftEndCtrl.text.trim(),
         },
-        idempotencyKey: 'create-exam-${_uuid.v4()}',
-      );
+        'daily_cutoff_time': cutoff.isNotEmpty ? cutoff : '21:30',
+        'chronotype': _chronotype,
+        'alerts_enabled': true,
+      },
+    };
+    try {
+      final existingId = (widget.existingGoal?['id'] as num?)?.toInt();
+      if (existingId != null) {
+        await widget.repo.updateExam(
+          existingId,
+          payload,
+          idempotencyKey: 'update-exam-$existingId-${_uuid.v4()}',
+        );
+      } else {
+        await widget.repo.createExam(
+          payload,
+          idempotencyKey: 'create-exam-${_uuid.v4()}',
+        );
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
@@ -989,10 +1309,14 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final inset = MediaQuery.of(context).viewInsets.bottom;
-    final courses = ref.watch(coursesProvider).value ?? const <CourseCatalogEntry>[];
-    final effectiveCourseId = _selectedCourseId ??
+    final courses =
+        ref.watch(coursesProvider).value ?? const <CourseCatalogEntry>[];
+    final effectiveCourseId =
+        _selectedCourseId ??
         (courses.isNotEmpty ? int.tryParse(courses.first.id) : null);
+    final isEdit = widget.existingGoal != null;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + inset),
       child: SingleChildScrollView(
@@ -1000,17 +1324,17 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Set Exam Goal & Work Routine',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            Text(
+              isEdit ? l10n.eiceEditGoalSheetTitle : l10n.eiceGoalSheetTitle,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 12),
             if (courses.isNotEmpty) ...[
               DropdownButtonFormField<int>(
                 initialValue: effectiveCourseId,
-                decoration: const InputDecoration(
-                  labelText: 'Course / Track',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.eiceCourseTrackLabel,
+                  border: const OutlineInputBorder(),
                   isDense: true,
                 ),
                 items: [
@@ -1027,9 +1351,9 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
             ],
             TextField(
               controller: _nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Target Exam Name',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.eiceTargetExamNameLabel,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
@@ -1039,9 +1363,9 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                 Expanded(
                   child: TextField(
                     controller: _dateCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Exam Date (YYYY-MM-DD)',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: l10n.eiceExamDateLabel,
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
@@ -1051,9 +1375,9 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                   child: TextField(
                     controller: _minutesCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Daily Minutes',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: l10n.eiceDailyMinutesLabel,
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
@@ -1063,9 +1387,9 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                   child: TextField(
                     controller: _questionsCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Daily Qs',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: l10n.eiceDailyQuestionsLabel,
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
@@ -1079,9 +1403,9 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                   child: TextField(
                     controller: _postsCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Vacant Posts (e.g. 50)',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: l10n.eiceVacantPostsLabel,
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
@@ -1091,9 +1415,9 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                   child: TextField(
                     controller: _applicantsCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Applicants (e.g. 10000)',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: l10n.eiceApplicantsLabel,
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
@@ -1103,14 +1427,20 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: _employmentStatus,
-              decoration: const InputDecoration(
-                labelText: 'Job / Study Routine',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.eiceRoutineLabel,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
-              items: const [
-                DropdownMenuItem(value: 'student', child: Text('Full-time Student')),
-                DropdownMenuItem(value: 'working', child: Text('Working Professional')),
+              items: [
+                DropdownMenuItem(
+                  value: 'student',
+                  child: Text(l10n.eiceRoutineStudent),
+                ),
+                DropdownMenuItem(
+                  value: 'working',
+                  child: Text(l10n.eiceRoutineWorking),
+                ),
               ],
               onChanged: (v) {
                 if (v != null) setState(() => _employmentStatus = v);
@@ -1123,9 +1453,9 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                   Expanded(
                     child: TextField(
                       controller: _shiftStartCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Job Start (HH:MM)',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.eiceJobStartLabel,
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -1134,9 +1464,9 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                   Expanded(
                     child: TextField(
                       controller: _shiftEndCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Job End (HH:MM)',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.eiceJobEndLabel,
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -1145,35 +1475,189 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
               ),
             ],
             const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              initialValue: _chronotype,
-              decoration: const InputDecoration(
-                labelText: 'Peak Biological Focus',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-              items: const [
-                DropdownMenuItem(value: 'morning', child: Text('Early Bird (Morning Peak)')),
-                DropdownMenuItem(value: 'night', child: Text('Night Owl (Late Peak)')),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _chronotype,
+                    decoration: InputDecoration(
+                      labelText: l10n.eicePeakFocusLabel,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'morning',
+                        child: Text(l10n.eicePeakMorning),
+                      ),
+                      DropdownMenuItem(
+                        value: 'night',
+                        child: Text(l10n.eicePeakNight),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _chronotype = v);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _cutoffTimeCtrl,
+                    decoration: InputDecoration(
+                      labelText: l10n.eiceTargetTimeLabel,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ),
               ],
-              onChanged: (v) {
-                if (v != null) setState(() => _chronotype = v);
-              },
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: AppColors.wrongRed, fontSize: 12)),
+              Text(
+                _error!,
+                style: const TextStyle(color: AppColors.wrongRed, fontSize: 12),
+              ),
             ],
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
                 onPressed: _saving ? null : () => _submit(courses),
-                child: Text(_saving ? 'Saving Goal...' : 'Save Goal & Build Schedule'),
+                child: Text(
+                  _saving
+                      ? l10n.eiceSavingGoal
+                      : (isEdit
+                            ? l10n.eiceUpdateGoalButton
+                            : l10n.eiceSaveAndBuildSchedule),
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CommitmentSheet extends StatefulWidget {
+  const _CommitmentSheet({
+    required this.initialTime,
+    required this.initialQuestions,
+    required this.initialMinutes,
+  });
+
+  final String initialTime;
+  final int initialQuestions;
+  final int initialMinutes;
+
+  @override
+  State<_CommitmentSheet> createState() => _CommitmentSheetState();
+}
+
+class _CommitmentSheetState extends State<_CommitmentSheet> {
+  late final TextEditingController _timeCtrl;
+  late final TextEditingController _questionsCtrl;
+  late final TextEditingController _minutesCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _timeCtrl = TextEditingController(text: widget.initialTime);
+    _questionsCtrl = TextEditingController(text: '${widget.initialQuestions}');
+    _minutesCtrl = TextEditingController(text: '${widget.initialMinutes}');
+  }
+
+  @override
+  void dispose() {
+    _timeCtrl.dispose();
+    _questionsCtrl.dispose();
+    _minutesCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final inset = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + inset),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.eiceCommitSheetTitle,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _timeCtrl,
+            decoration: InputDecoration(
+              labelText: l10n.eiceTargetTimeLabel,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _questionsCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: l10n.eiceRequiredQuestionsLabel,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _minutesCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: l10n.eiceRequiredMinutesLabel,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.commonCancel),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: () {
+                  final rawTime = _timeCtrl.text.trim();
+                  final validTime = RegExp(r'^\d{2}:\d{2}$').hasMatch(rawTime)
+                      ? rawTime
+                      : '21:30';
+                  final qs =
+                      (int.tryParse(_questionsCtrl.text) ??
+                              widget.initialQuestions)
+                          .clamp(1, 500);
+                  final mins =
+                      (int.tryParse(_minutesCtrl.text) ?? widget.initialMinutes)
+                          .clamp(10, 720);
+                  Navigator.of(context)
+                      .pop((time: validTime, questions: qs, minutes: mins));
+                },
+                child: Text(l10n.commonSave),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

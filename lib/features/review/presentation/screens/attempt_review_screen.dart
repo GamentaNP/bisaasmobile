@@ -460,8 +460,8 @@ class _VerdictTile extends StatelessWidget {
                   icon: const Icon(Icons.auto_awesome_rounded, size: 16),
                   label: Text(
                     verdict == 'wrong' || verdict == 'skipped'
-                        ? 'Ask AI Doubt'
-                        : 'Ask AI',
+                        ? l10n.quizAskAiDoubt
+                        : l10n.quizAskAi,
                   ),
                 ),
                 if (isReported)

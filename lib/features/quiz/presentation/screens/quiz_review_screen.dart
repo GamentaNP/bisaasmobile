@@ -31,9 +31,10 @@ class QuizReviewScreen extends ConsumerWidget {
       appBar: CivilAppBar(
         title: l10n.quizReviewTitle,
         leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: l10n.commonGoBack,
-            onPressed: () => context.pop()),
+          icon: const Icon(Icons.arrow_back),
+          tooltip: l10n.commonGoBack,
+          onPressed: () => context.pop(),
+        ),
       ),
       body: reviewAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -46,9 +47,11 @@ class QuizReviewScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.cloud_off_rounded,
-                      size: 40,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  Icon(
+                    Icons.cloud_off_rounded,
+                    size: 40,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     l10n.quizReviewLoadFailed(e.toString()),
@@ -119,16 +122,27 @@ class _ReviewCard extends StatelessWidget {
               CircleAvatar(
                 radius: 12,
                 backgroundColor: color.withValues(alpha: 0.2),
-                child: Icon(isCorrect ? Icons.check : Icons.close, color: color, size: 14),
+                child: Icon(
+                  isCorrect ? Icons.check : Icons.close,
+                  color: color,
+                  size: 14,
+                ),
               ),
               const SizedBox(width: 8),
-              Text(l10n.quizReviewQuestionNumber(index), style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                l10n.quizReviewQuestionNumber(index),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
               const Spacer(),
-              if (entry.difficulty != null) DifficultyBadge(difficulty: entry.difficulty!, compact: true),
+              if (entry.difficulty != null)
+                DifficultyBadge(difficulty: entry.difficulty!, compact: true),
             ],
           ),
           const SizedBox(height: 8),
-          Text(entry.body, style: AppTypography.bodyMedium.copyWith(height: 1.5)),
+          Text(
+            entry.body,
+            style: AppTypography.bodyMedium.copyWith(height: 1.5),
+          ),
           const SizedBox(height: 10),
           if (entry.userOptionId != null)
             _OptionRow(
@@ -172,9 +186,18 @@ class _ReviewCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.lightbulb_outline_rounded, color: AppColors.brand, size: 16),
+                      const Icon(
+                        Icons.lightbulb_outline_rounded,
+                        color: AppColors.brand,
+                        size: 16,
+                      ),
                       const SizedBox(width: 6),
-                      Expanded(child: Text(entry.explanation!, style: AppTypography.bodySmall.copyWith(height: 1.4))),
+                      Expanded(
+                        child: Text(
+                          entry.explanation!,
+                          style: AppTypography.bodySmall.copyWith(height: 1.4),
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -194,7 +217,9 @@ class _ReviewCard extends StatelessWidget {
                 questionPreview: entry.body,
               ),
               icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-              label: Text(isCorrect ? 'Ask AI to Deepen Concept' : 'Ask AI Doubt on Mistake'),
+              label: Text(
+                isCorrect ? l10n.quizAskAiDeepen : l10n.quizAskAiMistake,
+              ),
             ),
           ),
         ],
@@ -204,7 +229,11 @@ class _ReviewCard extends StatelessWidget {
 }
 
 class _OptionRow extends StatelessWidget {
-  const _OptionRow({required this.label, required this.text, required this.color});
+  const _OptionRow({
+    required this.label,
+    required this.text,
+    required this.color,
+  });
   final String label;
   final String text;
   final Color color;
@@ -214,8 +243,24 @@ class _OptionRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
         children: [
-          Text('$label: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          Expanded(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13))),
+          Text(
+            '$label: ',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+          ),
         ],
       ),
     );

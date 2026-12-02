@@ -63,13 +63,17 @@ class QuizRemoteDataSource {
     final key = option['key'] ?? option['id'] ?? option['value'];
     return {
       'id': (key ?? 'opt_$index').toString(),
-      'text': (option['text'] ?? option['label'] ?? option['value'] ?? '').toString(),
+      'text': (option['text'] ?? option['label'] ?? option['value'] ?? '')
+          .toString(),
       'position': option['position'] is int ? option['position'] : index,
     };
   }
 
   /// Maps one `QuizQuestionResource` to the shape `QuestionDto` reads.
-  static Map<String, dynamic> questionToDtoMap(Map<String, dynamic> json, String quizId) {
+  static Map<String, dynamic> questionToDtoMap(
+    Map<String, dynamic> json,
+    String quizId,
+  ) {
     final options = json['options'];
     final optList = <Map<String, dynamic>>[];
     if (options is List) {
@@ -89,7 +93,9 @@ class QuizRemoteDataSource {
       'id': (json['id'] ?? '').toString(),
       'body': (json['question_text'] ?? json['body'] ?? '') as String,
       'options': optList,
-      'subject_slug': (json['course'] is Map ? (json['course'] as Map)['slug'] : null) ?? '',
+      'subject_slug':
+          (json['course'] is Map ? (json['course'] as Map)['slug'] : null) ??
+          '',
       'difficulty': diff,
       'marks_positive': (json['points'] as int?) ?? 4,
       'marks_negative': 0,
@@ -108,14 +114,16 @@ class QuizRemoteDataSource {
     };
   }
 
-
   // ── Courses as quiz list (server has no /quiz/quizzes) ────────────────────
 
   Future<List<Map<String, dynamic>>> getQuizList() async {
     final res = await _dio.get<Map<String, dynamic>>('/quiz/courses');
     final body = res.data;
     if (body == null) {
-      throw const ContractViolation('Empty course catalog response', endpoint: '/quiz/courses');
+      throw const ContractViolation(
+        'Empty course catalog response',
+        endpoint: '/quiz/courses',
+      );
     }
     // Envelope: {success, data: [...], message, ...}
     final data = body['data'];
@@ -194,7 +202,9 @@ class QuizRemoteDataSource {
     return QuizSessionDto(
       id: quizId,
       title: appL10n().quiz,
-      questions: raw.map((j) => QuestionDto.fromJson(questionToDtoMap(j, quizId))).toList(),
+      questions: raw
+          .map((j) => QuestionDto.fromJson(questionToDtoMap(j, quizId)))
+          .toList(),
       durationSeconds: 20 * 60,
     );
   }
@@ -321,7 +331,8 @@ class QuizRemoteDataSource {
             if (search != null && search.isNotEmpty) 'search': search,
             if (courseId != null) 'course_id': courseId,
             if (categoryId != null) 'category_id': categoryId,
-            if (difficulty != null && difficulty.isNotEmpty) 'difficulty': difficulty,
+            if (difficulty != null && difficulty.isNotEmpty)
+              'difficulty': difficulty,
           },
         ),
       );
@@ -377,13 +388,17 @@ class QuizRemoteDataSource {
       options: Options(headers: {'Idempotency-Key': key}),
     );
     final body = res.data;
-    if (body == null) throw Exception('Attempt ID missing from server response');
+    if (body == null)
+      throw Exception('Attempt ID missing from server response');
     Map<String, dynamic>? d;
     if (body['data'] is Map<String, dynamic>) {
       d = body['data'] as Map<String, dynamic>;
     } else {
       try {
-        final env = ApiResponse.fromJson(body, (json) => json as Map<String, dynamic>?);
+        final env = ApiResponse.fromJson(
+          body,
+          (json) => json as Map<String, dynamic>?,
+        );
         d = env.data;
       } catch (_) {}
     }
@@ -412,7 +427,9 @@ class QuizRemoteDataSource {
       // `attempts.answer.transition-alias` (quiz.php:181-186).
       '/quiz/attempts/$attemptId/answers',
       data: <String, dynamic>{
-        'question_id': qId is int ? qId : int.tryParse(questionId) ?? questionId,
+        'question_id': qId is int
+            ? qId
+            : int.tryParse(questionId) ?? questionId,
         'answer': selectedOptionId,
         if (timeTakenSeconds != null) 'time_taken_seconds': timeTakenSeconds,
       },
@@ -432,7 +449,8 @@ class QuizRemoteDataSource {
         xpEarned: 0,
         coinsEarned: 0,
         correctOptionId: '',
-        explanation: 'Answer saved — the breakdown unlocks on the results screen.',
+        explanation:
+            'Answer saved — the breakdown unlocks on the results screen.',
       );
     }
     Map<String, dynamic>? d;
@@ -447,7 +465,8 @@ class QuizRemoteDataSource {
         xpEarned: 0,
         coinsEarned: 0,
         correctOptionId: '',
-        explanation: 'Answer saved — the breakdown unlocks on the results screen.',
+        explanation:
+            'Answer saved — the breakdown unlocks on the results screen.',
       );
     }
     // If server ever returns grading payload, map it
@@ -469,7 +488,8 @@ class QuizRemoteDataSource {
         xpEarned: 0,
         coinsEarned: 0,
         correctOptionId: '',
-        explanation: 'Answer saved — the breakdown unlocks on the results screen.',
+        explanation:
+            'Answer saved — the breakdown unlocks on the results screen.',
       );
     }
   }
@@ -506,7 +526,10 @@ class QuizRemoteDataSource {
       d = body['data'] as Map<String, dynamic>;
     } else {
       try {
-        final env = ApiResponse.fromJson(body, (json) => json as Map<String, dynamic>?);
+        final env = ApiResponse.fromJson(
+          body,
+          (json) => json as Map<String, dynamic>?,
+        );
         d = env.data;
       } on Object catch (e) {
         throw ContractViolation(
@@ -530,7 +553,8 @@ class QuizRemoteDataSource {
     // a hard-coded 20, which meant a user who skipped 17 of 20 questions saw
     // "3 of 3 correct" and a 100 % accuracy ring. The client does not know
     // how many questions the attempt had, so it reports what it can count.
-    final total = (d['total_questions'] as int?) ??
+    final total =
+        (d['total_questions'] as int?) ??
         (d['total'] as int?) ??
         (correct + wrong + skipped);
     return QuizResultDto.fromJson({
@@ -550,7 +574,9 @@ class QuizRemoteDataSource {
   // ── Results detail (optional) ──────────────────────────────────────────────
 
   Future<Map<String, dynamic>?> getAttemptResults(String attemptId) async {
-    final res = await _dio.get<Map<String, dynamic>>('/quiz/attempts/$attemptId/results');
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/quiz/attempts/$attemptId/results',
+    );
     final body = res.data;
     if (body == null) {
       throw const ContractViolation(
@@ -558,9 +584,13 @@ class QuizRemoteDataSource {
         endpoint: '/quiz/attempts/{attempt}/results',
       );
     }
-    if (body['data'] is Map<String, dynamic>) return body['data'] as Map<String, dynamic>;
+    if (body['data'] is Map<String, dynamic>)
+      return body['data'] as Map<String, dynamic>;
     try {
-      final env = ApiResponse.fromJson(body, (json) => json as Map<String, dynamic>?);
+      final env = ApiResponse.fromJson(
+        body,
+        (json) => json as Map<String, dynamic>?,
+      );
       return env.data;
     } catch (_) {
       return null;
@@ -573,7 +603,9 @@ class QuizRemoteDataSource {
   /// question listings strip it (`QuizQuestionResource` exposure policy), and
   /// the answer write withholds grading. A missing `explanation` stays null in
   /// [AttemptReviewEntry] — callers render nothing rather than inventing one.
-  Future<List<AttemptReviewEntry>> getAttemptReviewEntries(String attemptId) async {
+  Future<List<AttemptReviewEntry>> getAttemptReviewEntries(
+    String attemptId,
+  ) async {
     final endpoint = '/quiz/attempts/$attemptId/results';
     final data = await getAttemptResults(attemptId);
     if (data == null) {
@@ -623,6 +655,24 @@ class QuizRemoteDataSource {
         questionMaps.add(questionToDtoMap(question, attemptId));
       }
     }
+    final expiresAt = DateTime.tryParse('${data['expires_at'] ?? ''}');
+    final serverNow = DateTime.tryParse('${data['server_now'] ?? ''}');
+    final timeLimitSeconds = (data['time_limit_seconds'] as num?)?.toInt();
+    var rowElapsed = 0;
+    for (final row in rows) {
+      rowElapsed += int.tryParse('${row['time_taken_seconds'] ?? 0}') ?? 0;
+    }
+    final int resolvedDuration;
+    if (expiresAt != null) {
+      final baselineNow = serverNow?.toUtc() ?? DateTime.now().toUtc();
+      final remaining = expiresAt.toUtc().difference(baselineNow).inSeconds;
+      resolvedDuration = (remaining > 0 ? remaining : 0) + rowElapsed;
+    } else if (timeLimitSeconds != null && timeLimitSeconds >= 0) {
+      resolvedDuration = timeLimitSeconds;
+    } else {
+      resolvedDuration = questionMaps.length * 90;
+    }
+
     return (
       status: '${data['status'] ?? 'in_progress'}',
       rows: rows,
@@ -630,7 +680,7 @@ class QuizRemoteDataSource {
         id: attemptId,
         title: appL10n().quiz,
         questions: questionMaps.map(QuestionDto.fromJson).toList(),
-        durationSeconds: questionMaps.length * 90,
+        durationSeconds: resolvedDuration,
       ),
     );
   }
@@ -644,9 +694,11 @@ class QuizRemoteDataSource {
   }) async {
     await _dio.put<Map<String, dynamic>>(
       '/quiz/attempts/$attemptId/abandonment',
-      options: Options(headers: {
-        'Idempotency-Key': idempotencyKey ?? _uuid.v4(),
-      }),
+      options: Options(
+        headers: {
+          'Idempotency-Key': idempotencyKey ?? _uuid.v4(),
+        },
+      ),
     );
   }
 }

@@ -61,12 +61,31 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) {
-              if (v == 'clear') ref.read(tutorChatControllerProvider.notifier).clear();
+              if (v == 'clear')
+                ref.read(tutorChatControllerProvider.notifier).clear();
               if (v == 'plan') context.go('/tutor/plan');
             },
             itemBuilder: (context) => [
-              PopupMenuItem(value: 'plan', child: Row(children: [const Icon(Icons.assignment_rounded, size: 18), const SizedBox(width: 8), Text(l10n.tutorStudyPlan)])),
-              PopupMenuItem(value: 'clear', child: Row(children: [Icon(Icons.delete_outline_rounded, size: 18), SizedBox(width: 8), Text(l10n.tutorClearChat)])),
+              PopupMenuItem(
+                value: 'plan',
+                child: Row(
+                  children: [
+                    const Icon(Icons.assignment_rounded, size: 18),
+                    const SizedBox(width: 8),
+                    Text(l10n.tutorStudyPlan),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'clear',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline_rounded, size: 18),
+                    SizedBox(width: 8),
+                    Text(l10n.tutorClearChat),
+                  ],
+                ),
+              ),
             ],
           ),
         ],
@@ -81,22 +100,22 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
               color: state.isNoData
                   ? AppColors.xpGold.withValues(alpha: 0.12)
                   : state.isRetrievalFailed
-                      ? AppColors.wrongRed.withValues(alpha: 0.08)
-                      : AppColors.brand.withValues(alpha: 0.08),
+                  ? AppColors.wrongRed.withValues(alpha: 0.08)
+                  : AppColors.brand.withValues(alpha: 0.08),
               child: Row(
                 children: [
                   Icon(
                     state.isNoData
                         ? Icons.info_outline_rounded
                         : state.isRetrievalFailed
-                            ? Icons.cloud_off_rounded
-                            : Icons.tips_and_updates_rounded,
+                        ? Icons.cloud_off_rounded
+                        : Icons.tips_and_updates_rounded,
                     size: 16,
                     color: state.isNoData
                         ? AppColors.xpGold
                         : state.isRetrievalFailed
-                            ? AppColors.wrongRed
-                            : AppColors.brand,
+                        ? AppColors.wrongRed
+                        : AppColors.brand,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -104,15 +123,15 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                       state.isNoData
                           ? l10n.tutorNotEnoughHistory
                           : state.isRetrievalFailed
-                              ? l10n.tutorRetrievalFailed
-                              : l10n.tutorDegradedNote,
+                          ? l10n.tutorRetrievalFailed
+                          : l10n.tutorDegradedNote,
                       style: TextStyle(
                         fontSize: 12,
                         color: state.isNoData
                             ? AppColors.xpGold
                             : state.isRetrievalFailed
-                                ? AppColors.wrongRed
-                                : AppColors.brandDark,
+                            ? AppColors.wrongRed
+                            : AppColors.brandDark,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -127,10 +146,27 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
               color: AppColors.wrongRed.withValues(alpha: 0.08),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline_rounded, size: 16, color: AppColors.wrongRed),
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 16,
+                    color: AppColors.wrongRed,
+                  ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(state.error!, style: const TextStyle(fontSize: 12, color: AppColors.wrongRed))),
-                  TextButton(onPressed: () => ref.read(tutorChatControllerProvider.notifier).clearError(), child: Text(l10n.tutorDismiss)),
+                  Expanded(
+                    child: Text(
+                      state.error!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.wrongRed,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => ref
+                        .read(tutorChatControllerProvider.notifier)
+                        .clearError(),
+                    child: Text(l10n.tutorDismiss),
+                  ),
                 ],
               ),
             ),
@@ -147,16 +183,32 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                         children: [
                           Container(
                             padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.1), shape: BoxShape.circle),
-                            child: const Icon(Icons.smart_toy_rounded, size: 32, color: AppColors.brand),
+                            decoration: BoxDecoration(
+                              color: AppColors.brand.withValues(alpha: 0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.smart_toy_rounded,
+                              size: 32,
+                              color: AppColors.brand,
+                            ),
                           ),
                           const SizedBox(height: 16),
-                          Text(l10n.tutorAskAnything, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                          Text(
+                            l10n.tutorAskAnything,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             l10n.tutorChatExplain,
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant, height: 1.4),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: theme.colorScheme.onSurfaceVariant,
+                              height: 1.4,
+                            ),
                           ),
                           const SizedBox(height: 16),
                           Wrap(
@@ -164,17 +216,28 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                             runSpacing: 8,
                             alignment: WrapAlignment.center,
                             children: [
-                              _SuggestionChip(label: l10n.tutorExample1, onTap: () => _fillAndSend(l10n.tutorExampleProctor)),
-                              _SuggestionChip(label: l10n.tutorExample2, onTap: () => _fillAndSend(l10n.tutorExamplePlanWeek)),
-                              _SuggestionChip(label: l10n.tutorExample3, onTap: () => context.go('/tutor/plan')),
                               _SuggestionChip(
-                                label: 'Set 3-mo Engineering goal (50 posts)',
+                                label: l10n.tutorExample1,
+                                onTap: () =>
+                                    _fillAndSend(l10n.tutorExampleProctor),
+                              ),
+                              _SuggestionChip(
+                                label: l10n.tutorExample2,
+                                onTap: () =>
+                                    _fillAndSend(l10n.tutorExamplePlanWeek),
+                              ),
+                              _SuggestionChip(
+                                label: l10n.tutorExample3,
+                                onTap: () => context.go('/tutor/plan'),
+                              ),
+                              _SuggestionChip(
+                                label: l10n.tutorChipEngGoal,
                                 onTap: () => _fillAndSend(
                                   'Set my target exam: Civil Engineering in 90 days, 50 vacant posts, 10000 applicants, working 09:00-17:00, give scientific schedule',
                                 ),
                               ),
                               _SuggestionChip(
-                                label: 'Verify my claimed syllabus progress',
+                                label: l10n.tutorChipVerifyClaim,
                                 onTap: () => _fillAndSend(
                                   'Check what topics I claimed vs verified and generate a verification quiz',
                                 ),
@@ -198,7 +261,23 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
           if (state.isSending)
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(children: [SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)), SizedBox(width: 8), Text(l10n.tutorTyping, style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant))]),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    l10n.tutorTyping,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           SafeArea(
             child: Padding(
@@ -216,9 +295,16 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                         hintText: l10n.tutorInputHint,
                         hintStyle: const TextStyle(fontSize: 13),
                         filled: true,
-                        fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        fillColor: theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.5),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
                       ),
                     ),
                   ),
@@ -228,7 +314,10 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                     button: true,
                     child: FilledButton(
                       onPressed: state.isSending ? null : _send,
-                      style: FilledButton.styleFrom(shape: const CircleBorder(), padding: const EdgeInsets.all(12)),
+                      style: FilledButton.styleFrom(
+                        shape: const CircleBorder(),
+                        padding: const EdgeInsets.all(12),
+                      ),
                       child: const Icon(Icons.send_rounded, size: 18),
                     ),
                   ),
@@ -253,6 +342,7 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isUser = message.isUser;
     final theme = Theme.of(context);
     return Align(
@@ -260,21 +350,33 @@ class _MessageBubble extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.82,
+        ),
         decoration: BoxDecoration(
-          color: isUser ? AppColors.brand.withValues(alpha: 0.14) : theme.colorScheme.surfaceContainerHighest,
+          color: isUser
+              ? AppColors.brand.withValues(alpha: 0.14)
+              : theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(16).copyWith(
             bottomRight: isUser ? const Radius.circular(4) : null,
             bottomLeft: !isUser ? const Radius.circular(4) : null,
           ),
-          border: Border.all(color: isUser ? AppColors.brand.withValues(alpha: 0.2) : Colors.transparent),
+          border: Border.all(
+            color: isUser
+                ? AppColors.brand.withValues(alpha: 0.2)
+                : Colors.transparent,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SelectableText(
               message.content,
-              style: TextStyle(fontSize: 13, height: 1.45, color: theme.colorScheme.onSurface),
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.45,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
             for (final act in message.actions) ...[
               const SizedBox(height: 8),
@@ -283,27 +385,35 @@ class _MessageBubble extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.brand.withValues(alpha: 0.4)),
+                  border: Border.all(
+                    color: AppColors.brand.withValues(alpha: 0.4),
+                  ),
                 ),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         '${act.title ?? 'Action Ready'}${act.questionCount != null ? ' (${act.questionCount} Qs)' : ''}',
-                        style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     if (act.attemptId != null)
                       FilledButton.tonalIcon(
-                        onPressed: () => context.push('/quiz/attempt/${act.attemptId}'),
+                        onPressed: () =>
+                            context.push('/quiz/attempt/${act.attemptId}'),
                         icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                        label: const Text('Start'),
+                        label: Text(l10n.commonStart),
                       )
                     else
                       OutlinedButton.icon(
                         onPressed: () => context.push('/eice'),
-                        icon: const Icon(Icons.calendar_today_rounded, size: 14),
-                        label: const Text('Planner'),
+                        icon: const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 14,
+                        ),
+                        label: Text(l10n.tutorActionPlanner),
                       ),
                   ],
                 ),
@@ -327,7 +437,10 @@ class _SuggestionChip extends StatelessWidget {
       label: Text(label, style: const TextStyle(fontSize: 12)),
       onPressed: onTap,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5)),
+      side: BorderSide(
+        color: Theme.of(context).colorScheme.outlineVariant
+            .withValues(alpha: 0.5),
+      ),
     );
   }
 }

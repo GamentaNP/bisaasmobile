@@ -1,5 +1,3 @@
-
-
 import 'package:dio/dio.dart';
 
 import '../../../core/network/api_failure.dart';
@@ -214,6 +212,31 @@ class EiceRemoteDataSource {
           : Options(headers: {'Idempotency-Key': idempotencyKey}),
     );
     return _dataOf(res.data, endpoint);
+  }
+
+  Future<Map<String, dynamic>?> updateExam(
+    int examId,
+    Map<String, dynamic> payload, {
+    String? idempotencyKey,
+  }) async {
+    final endpoint = '/quiz/study-planner/exams/$examId';
+    final res = await _dio.patch<Map<String, dynamic>>(
+      endpoint,
+      data: payload,
+      options: idempotencyKey == null
+          ? null
+          : Options(headers: {'Idempotency-Key': idempotencyKey}),
+    );
+    return _dataOf(res.data, '/quiz/study-planner/exams/{exam}');
+  }
+
+  Future<void> deleteExam(int examId, {String? idempotencyKey}) async {
+    await _dio.delete<Map<String, dynamic>>(
+      '/quiz/study-planner/exams/$examId',
+      options: idempotencyKey == null
+          ? null
+          : Options(headers: {'Idempotency-Key': idempotencyKey}),
+    );
   }
 
   Future<Map<String, dynamic>?> createVerificationAttempt(

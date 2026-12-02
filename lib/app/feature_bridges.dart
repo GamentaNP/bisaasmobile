@@ -24,6 +24,10 @@ export '../features/auth/presentation/controllers/auth_controller.dart'
     show authControllerProvider;
 export '../features/calculator/presentation/controllers/calculator_controller.dart'
     show calculatorCatalogProvider;
+export '../features/courses/data/providers/courses_providers.dart'
+    show coursesProvider;
+export '../features/courses/domain/entities/course_catalog.dart'
+    show CourseCatalogEntry;
 export '../features/game/game_providers.dart'
     show gameMissionsProvider, gameWorldsProvider;
 export '../features/gamification/data/providers/achievements_providers.dart'
@@ -64,7 +68,9 @@ final syncLocaleActionProvider = Provider<Future<void> Function(String)>((ref) {
 /// Best-effort `PATCH /me` with `{appearance: value}` so the theme follows the
 /// account across devices, as it does on the web. The caller swallows errors:
 /// a network failure never rolls back the locally applied theme.
-final syncAppearanceActionProvider = Provider<Future<void> Function(String)>((ref) {
+final syncAppearanceActionProvider = Provider<Future<void> Function(String)>((
+  ref,
+) {
   return (value) =>
       ref.read(profileRemoteDataSourceProvider).updateAppearance(value);
 });

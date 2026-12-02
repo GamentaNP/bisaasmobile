@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/cached_remote_image.dart';
 import '../../../../shared/widgets/chunky/chunky_button.dart';
 import '../../../../shared/widgets/chunky/chunky_kit.dart';
+import '../../../../shared/widgets/flip_countdown.dart';
 import '../../domain/entities/arcade_mode.dart';
 import '../../domain/entities/arcade_question.dart';
 import '../controllers/arcade_controller.dart';
@@ -56,10 +57,12 @@ class ArcadePlayScreen extends ConsumerWidget {
             : ErrorHandler.handle(run.error ?? StateError('arcade')).message,
         onRetry: mode == null && run.mode == null
             ? null
-            : () => ref.read(arcadeControllerProvider.notifier).start(
-                  run.mode ?? mode!,
-                  category: run.category,
-                ),
+            : () => ref
+                  .read(arcadeControllerProvider.notifier)
+                  .start(
+                    run.mode ?? mode!,
+                    category: run.category,
+                  ),
       );
     }
 
@@ -127,7 +130,8 @@ class _RunScaffold extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final mode = run.mode;
-    final submitting = run.phase == ArcadePhase.submitting ||
+    final submitting =
+        run.phase == ArcadePhase.submitting ||
         run.phase == ArcadePhase.finishing;
     final timedOutThisQuestion = submitting && run.selectedOptionId == null;
 
@@ -175,8 +179,11 @@ class _RunScaffold extends ConsumerWidget {
                                 height: 180,
                                 fallback: Container(
                                   height: 180,
-                                  color: theme.colorScheme.surfaceContainerHighest,
-                                  child: const Icon(Icons.image_not_supported_outlined),
+                                  color:
+                                      theme.colorScheme.surfaceContainerHighest,
+                                  child: const Icon(
+                                    Icons.image_not_supported_outlined,
+                                  ),
                                 ),
                               ),
                             ),
@@ -197,8 +204,9 @@ class _RunScaffold extends ConsumerWidget {
                       Text(
                         l10n.arcadeEmptyBody,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.6),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                     for (final option in question.options)
@@ -263,14 +271,16 @@ class _RunHeader extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     Text(
                       progressLabel,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.55,
+                        ),
                       ),
                     ),
                   ],
@@ -305,28 +315,15 @@ class _TimerBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final color = danger ? AppColors.errorShadow : AppColors.warningShadow;
-    return Container(
-      margin: const EdgeInsets.only(right: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: danger ? 0.22 : 0.14),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.timer_rounded, size: 15, color: color),
-          const SizedBox(width: 4),
-          Text(
-            l10n.arcadeTimeLeft(seconds),
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
-            ),
-          ),
-        ],
+    return Semantics(
+      label: l10n.arcadeTimeLeft(seconds),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: FlipTimerClock(
+          secondsLeft: seconds,
+          urgentSeconds: danger ? seconds + 1 : 2,
+          warningSeconds: 5,
+        ),
       ),
     );
   }
@@ -380,14 +377,18 @@ class _OptionButton extends StatelessWidget {
                     child: Text(
                       label,
                       style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                       ),
                     ),
                   ),
                   if (selected)
-                    const Icon(Icons.check_circle_rounded,
-                        color: AppColors.brand, size: 20),
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.brand,
+                      size: 20,
+                    ),
                 ],
               ),
             ),
@@ -484,8 +485,11 @@ class _RunFailure extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_rounded,
-                  size: 48, color: AppColors.errorShadow),
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 48,
+                color: AppColors.errorShadow,
+              ),
               const SizedBox(height: 16),
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 20),

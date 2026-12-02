@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_motion.dart';
-import '../../../../l10n/app_localizations.dart';
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_motion.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Authentic mechanical desk-calendar split-flap countdown for target exams & daily deadlines.
 class FlipCountdown extends StatefulWidget {
@@ -144,7 +144,10 @@ class _FlipCountdownState extends State<FlipCountdown> {
               ),
               if (widget.timezoneLabel != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.brand.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(99),
@@ -216,8 +219,8 @@ class FlipTimerClock extends StatelessWidget {
     final accent = safe <= urgentSeconds
         ? AppColors.wrongRed
         : safe <= warningSeconds
-            ? AppColors.xpGold
-            : AppColors.brand;
+        ? AppColors.xpGold
+        : AppColors.brand;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -229,7 +232,10 @@ class FlipTimerClock extends StatelessWidget {
             compact: true,
             accentColor: accent,
           ),
-          Text(':', style: TextStyle(fontWeight: FontWeight.w900, color: accent)),
+          Text(
+            ':',
+            style: TextStyle(fontWeight: FontWeight.w900, color: accent),
+          ),
         ],
         _MechanicalFlipUnit(
           value: minutes.toString().padLeft(2, '0'),
@@ -239,7 +245,10 @@ class FlipTimerClock extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Text(':', style: TextStyle(fontWeight: FontWeight.w900, color: accent)),
+          child: Text(
+            ':',
+            style: TextStyle(fontWeight: FontWeight.w900, color: accent),
+          ),
         ),
         _MechanicalFlipUnit(
           value: seconds.toString().padLeft(2, '0'),
@@ -271,13 +280,17 @@ class _MechanicalFlipUnit extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final cardTop = isDark ? const Color(0xFF1F2433) : const Color(0xFF232838);
-    final cardBottom = isDark ? const Color(0xFF151926) : const Color(0xFF181C28);
-    final borderColor = accentColor?.withValues(alpha: 0.65) ??
-        (isDark ? const Color(0xFF343B4E) : const Color(0xFF2D3344));
-    final digitColor = accentColor != null && compact
-        ? Colors.white
-        : Colors.white;
+    final cardTop = isDark ? const Color(0xFF23283A) : const Color(0xFF262C3E);
+    final cardTopRim = isDark
+        ? const Color(0xFF2D3348)
+        : const Color(0xFF30374C);
+    final cardBottom = isDark
+        ? const Color(0xFF141824)
+        : const Color(0xFF171B27);
+    final borderColor =
+        accentColor?.withValues(alpha: 0.72) ??
+        (isDark ? const Color(0xFF3A4259) : const Color(0xFF32394D));
+    const digitColor = Colors.white;
 
     final width = compact ? 30.0 : 54.0;
     final height = compact ? 28.0 : 50.0;
@@ -286,26 +299,53 @@ class _MechanicalFlipUnit extends StatelessWidget {
       key: ValueKey<String>(value),
       width: width,
       height: height,
+      padding: EdgeInsets.only(bottom: compact ? 1.5 : 2.5),
       decoration: BoxDecoration(
+        color: borderColor.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(compact ? 7 : 12),
         border: Border.all(color: borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: (accentColor ?? Colors.black).withValues(alpha: compact ? 0.18 : 0.22),
-            blurRadius: compact ? 4 : 8,
-            offset: const Offset(0, 2),
+            color: (accentColor ?? Colors.black).withValues(
+              alpha: compact ? 0.2 : 0.26,
+            ),
+            blurRadius: compact ? 4 : 9,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(compact ? 6 : 11),
+        borderRadius: BorderRadius.circular(compact ? 5.5 : 10.5),
         child: Stack(
           alignment: Alignment.center,
           children: [
             Column(
               children: [
-                Expanded(child: Container(color: cardTop)),
-                Expanded(child: Container(color: cardBottom)),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [cardTopRim, cardTop],
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color.lerp(cardBottom, Colors.black, 0.22)!,
+                          cardBottom,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
             Text(
@@ -318,42 +358,45 @@ class _MechanicalFlipUnit extends StatelessWidget {
                 height: 1,
               ),
             ),
-            // Center mechanical hinge seam
+            // Mechanical center split groove
             Positioned(
               left: 0,
               right: 0,
-              top: (height / 2) - 0.8,
+              top: (height / 2) - 1.5,
               child: Container(
-                height: 1.6,
-                color: Colors.black.withValues(alpha: 0.55),
+                height: compact ? 1.5 : 2.0,
+                color: Colors.black.withValues(alpha: 0.65),
               ),
             ),
-            if (!compact) ...[
-              Positioned(
-                left: 0,
-                top: (height / 2) - 4,
-                child: Container(
-                  width: 3,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: const BorderRadius.horizontal(right: Radius.circular(2)),
+            // Side hinge pins on both full and compact tiles
+            Positioned(
+              left: 0,
+              top: (height / 2) - (compact ? 2.5 : 4.5),
+              child: Container(
+                width: compact ? 2 : 3.5,
+                height: compact ? 5 : 9,
+                decoration: BoxDecoration(
+                  color: Colors.white30,
+                  borderRadius: const BorderRadius.horizontal(
+                    right: Radius.circular(2),
                   ),
                 ),
               ),
-              Positioned(
-                right: 0,
-                top: (height / 2) - 4,
-                child: Container(
-                  width: 3,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: const BorderRadius.horizontal(left: Radius.circular(2)),
+            ),
+            Positioned(
+              right: 0,
+              top: (height / 2) - (compact ? 2.5 : 4.5),
+              child: Container(
+                width: compact ? 2 : 3.5,
+                height: compact ? 5 : 9,
+                decoration: BoxDecoration(
+                  color: Colors.white30,
+                  borderRadius: const BorderRadius.horizontal(
+                    left: Radius.circular(2),
                   ),
                 ),
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -366,12 +409,22 @@ class _MechanicalFlipUnit extends StatelessWidget {
             switchInCurve: AppMotion.easeOut,
             switchOutCurve: AppMotion.easeInOut,
             transitionBuilder: (child, animation) {
-              return Transform(
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, 0.0022)
-                  ..rotateX((1 - animation.value) * 1.15),
-                alignment: Alignment.center,
-                child: FadeTransition(opacity: animation, child: child),
+              return AnimatedBuilder(
+                animation: animation,
+                child: child,
+                builder: (context, builtChild) {
+                  final tilt = (1.0 - animation.value) * 1.45;
+                  return Transform(
+                    transform: Matrix4.identity()
+                      ..setEntry(3, 2, 0.003)
+                      ..rotateX(tilt),
+                    alignment: Alignment.center,
+                    child: Opacity(
+                      opacity: animation.value.clamp(0.15, 1.0),
+                      child: builtChild,
+                    ),
+                  );
+                },
               );
             },
             child: face,

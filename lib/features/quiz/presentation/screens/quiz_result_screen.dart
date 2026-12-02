@@ -34,15 +34,19 @@ class QuizResultScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final session = quizState.session;
     final answered = quizState.answers.length;
-    final localCorrect =
-        quizState.answers.values.where((r) => r.isCorrect).length;
+    final localCorrect = quizState.answers.values
+        .where((r) => r.isCorrect)
+        .length;
     final serverResult = quizState.quizResult;
     final correct = serverResult?.correctAnswers ?? localCorrect;
-    final accuracy = serverResult?.accuracy ??
+    final accuracy =
+        serverResult?.accuracy ??
         (answered > 0 ? localCorrect / answered : 0.0);
-    final totalQ = serverResult?.totalQuestions ?? session?.totalQuestions ?? answered;
+    final totalQ =
+        serverResult?.totalQuestions ?? session?.totalQuestions ?? answered;
     final xpEarned = serverResult?.totalXpEarned ?? quizState.totalXpEarned;
-    final coinsEarned = serverResult?.totalCoinsEarned ?? quizState.totalCoinsEarned;
+    final coinsEarned =
+        serverResult?.totalCoinsEarned ?? quizState.totalCoinsEarned;
 
     Color gradeColor;
     String gradeLabel;
@@ -97,7 +101,9 @@ class QuizResultScreen extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      accuracy >= 0.8 ? Icons.emoji_events : Icons.military_tech,
+                      accuracy >= 0.8
+                          ? Icons.emoji_events
+                          : Icons.military_tech,
                       size: 64,
                       // White on the indigo brand gradient is ~6:1 (WCAG AA).
                       color: Colors.white,
@@ -106,8 +112,10 @@ class QuizResultScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     gradeLabel,
-                    style: AppTypography.headlineMedium
-                        .copyWith(color: Colors.white, fontSize: 34),
+                    style: AppTypography.headlineMedium.copyWith(
+                      color: Colors.white,
+                      fontSize: 34,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -133,8 +141,7 @@ class QuizResultScreen extends StatelessWidget {
                   child: CircularProgressIndicator(
                     value: accuracy,
                     strokeWidth: 12,
-                    backgroundColor:
-                        theme.colorScheme.surfaceContainerHighest,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
                     valueColor: AlwaysStoppedAnimation<Color>(gradeColor),
                   ),
                 ),
@@ -228,7 +235,15 @@ class QuizResultScreen extends StatelessWidget {
 
             // ── Share (server never mints locally — share is native sheet only) ──
             OutlinedButton.icon(
-              onPressed: () => _shareResult(context, accuracy, correct, totalQ, quizState, xpEarned: xpEarned, coinsEarned: coinsEarned),
+              onPressed: () => _shareResult(
+                context,
+                accuracy,
+                correct,
+                totalQ,
+                quizState,
+                xpEarned: xpEarned,
+                coinsEarned: coinsEarned,
+              ),
               icon: const Icon(Icons.share_rounded, size: 18),
               label: Text(l10n.commonShareResult),
               style: OutlinedButton.styleFrom(
@@ -359,6 +374,7 @@ class _ReviewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     Color statusColor;
     IconData statusIcon;
@@ -411,7 +427,7 @@ class _ReviewTile extends StatelessWidget {
           const SizedBox(width: 8),
           if (isCorrect == false || skipped)
             IconButton(
-              tooltip: 'Ask AI Doubt',
+              tooltip: l10n.quizAskAiDoubt,
               visualDensity: VisualDensity.compact,
               onPressed: () => showContextualDoubtSheet(
                 context,
@@ -421,7 +437,11 @@ class _ReviewTile extends StatelessWidget {
                 studentAnswer: studentAnswer,
                 questionPreview: questionBody,
               ),
-              icon: const Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.brand),
+              icon: const Icon(
+                Icons.auto_awesome_rounded,
+                size: 18,
+                color: AppColors.brand,
+              ),
             ),
           Icon(statusIcon, color: statusColor, size: 20),
         ],
@@ -445,10 +465,17 @@ Future<void> _shareResult(
   final grade = pct >= 80
       ? l10n.quizGradeExcellent
       : pct >= 50
-          ? l10n.quizGradeGoodJob
-          : l10n.quizGradeKeepPracticing;
-  final clientCopy =
-      l10n.quizShareResult(correct, totalQ, pct, title, grade, xpEarned, coinsEarned);
+      ? l10n.quizGradeGoodJob
+      : l10n.quizGradeKeepPracticing;
+  final clientCopy = l10n.quizShareResult(
+    correct,
+    totalQ,
+    pct,
+    title,
+    grade,
+    xpEarned,
+    coinsEarned,
+  );
 
   // Prefer the server's own copy. The share line makes a claim about what
   // the user achieved, and the server is the only party that has reviewed

@@ -56,8 +56,9 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
       ref.invalidate(coursesProvider);
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not update enrollment: $e')),
+          SnackBar(content: Text(l10n.coursesEnrollError(e))),
         );
       }
     } finally {
@@ -84,8 +85,7 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
             return EmptyState(
               icon: Icons.menu_book_outlined,
               title: l10n.coursesNone,
-              subtitle:
-                  l10n.coursesNoneBody,
+              subtitle: l10n.coursesNoneBody,
             );
           }
           final domains = <String, ({String name, int count})>{};
@@ -126,7 +126,7 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                     runSpacing: 6,
                     children: [
                       FilterChip(
-                        label: Text('All (${courses.length})'),
+                        label: Text(l10n.coursesTabAll(courses.length)),
                         selected: _selectedDomain == 'all' && !_enrolledOnly,
                         onSelected: (_) => setState(() {
                           _selectedDomain = 'all';
@@ -136,7 +136,7 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                       ),
                       if (enrolledCount > 0)
                         FilterChip(
-                          label: Text('Enrolled ($enrolledCount)'),
+                          label: Text(l10n.coursesTabEnrolled(enrolledCount)),
                           selected: _enrolledOnly,
                           onSelected: (v) => setState(() {
                             _enrolledOnly = v;
@@ -145,7 +145,9 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                         ),
                       for (final entry in domains.entries)
                         FilterChip(
-                          label: Text('${entry.value.name} (${entry.value.count})'),
+                          label: Text(
+                            '${entry.value.name} (${entry.value.count})',
+                          ),
                           selected: _selectedDomain == entry.key,
                           onSelected: (_) => setState(() {
                             _selectedDomain = entry.key;
@@ -165,7 +167,8 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
               ],
             );
           }
-          final totalPages = (filtered.length + _coursesPerPage - 1) ~/ _coursesPerPage;
+          final totalPages =
+              (filtered.length + _coursesPerPage - 1) ~/ _coursesPerPage;
           final page = _page.clamp(0, totalPages - 1);
           final start = page * _coursesPerPage;
           final visible = filtered.sublist(
@@ -213,8 +216,12 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: FilterChip(
-                                  label: Text('All (${courses.length})'),
-                                  selected: _selectedDomain == 'all' && !_enrolledOnly,
+                                  label: Text(
+                                    l10n.coursesTabAll(courses.length),
+                                  ),
+                                  selected:
+                                      _selectedDomain == 'all' &&
+                                      !_enrolledOnly,
                                   onSelected: (_) => setState(() {
                                     _selectedDomain = 'all';
                                     _enrolledOnly = false;
@@ -225,7 +232,9 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: FilterChip(
-                                  label: Text('Enrolled ($enrolledCount)'),
+                                  label: Text(
+                                    l10n.coursesTabEnrolled(enrolledCount),
+                                  ),
                                   selected: _enrolledOnly,
                                   onSelected: (v) => setState(() {
                                     _enrolledOnly = v;
@@ -237,7 +246,9 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                                 Padding(
                                   padding: const EdgeInsets.only(right: 6),
                                   child: FilterChip(
-                                    label: Text('${entry.value.name} (${entry.value.count})'),
+                                    label: Text(
+                                      '${entry.value.name} (${entry.value.count})',
+                                    ),
                                     selected: _selectedDomain == entry.key,
                                     onSelected: (_) => setState(() {
                                       _selectedDomain = entry.key;
@@ -253,16 +264,18 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                       Text(
                         l10n.coursesTracksCount(filtered.length),
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color:
-                              theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         l10n.coursesWhatYouGet,
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color:
-                              theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                     ],
@@ -275,24 +288,31 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                   delegate: SliverChildBuilderDelegate(
                     (context, i) {
                       final course = visible[i];
-                      final color =
-                          AppColors.coursePalette[i % AppColors.coursePalette.length];
+                      final color = AppColors
+                          .coursePalette[i % AppColors.coursePalette.length];
                       return _CourseCard(
                         course: course,
                         color: color,
                         enrollBusy: _busyIds.contains(course.id),
                         onToggleEnroll: () => _toggleEnroll(course),
-                        onOpenSyllabus: course.syllabusVersionPublicId != null &&
+                        onOpenSyllabus:
+                            course.syllabusVersionPublicId != null &&
                                 course.syllabusVersionPublicId!.isNotEmpty
-                            ? () => context.push('/syllabus/${course.syllabusVersionPublicId}')
+                            ? () => context.push(
+                                '/syllabus/${course.syllabusVersionPublicId}',
+                              )
                             : null,
                         onTap: () {
                           // Viewing a course means opening its topic catalogue,
                           // not merely rendering the card in the grid.
-                          unawaited(ref.read(analyticsProvider).log(
-                            AnalyticsEvents.courseView,
-                            params: {'course_id': course.id},
-                          ));
+                          unawaited(
+                            ref
+                                .read(analyticsProvider)
+                                .log(
+                                  AnalyticsEvents.courseView,
+                                  params: {'course_id': course.id},
+                                ),
+                          );
                           context.go('/quiz/browse?course=${course.id}');
                         },
                       );
@@ -342,12 +362,16 @@ class _SearchField extends StatelessWidget {
         hintText: AppLocalizations.of(context)!.coursesSearchHint,
         prefixIcon: const Icon(Icons.search_rounded, size: 20),
         isDense: true,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 10,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide:
-              BorderSide(color: theme.colorScheme.outlineVariant, width: 0.8),
+          borderSide: BorderSide(
+            color: theme.colorScheme.outlineVariant,
+            width: 0.8,
+          ),
         ),
       ),
     );
@@ -433,7 +457,12 @@ class _CourseCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               course.questionsCount > 0
-                  ? '${course.questionsCount} Qs · ${course.syllabusNodesCount > 0 ? '${course.syllabusNodesCount} TOC nodes' : '${course.categoriesCount} chapters'}'
+                  ? l10n.coursesCardMeta(
+                      course.questionsCount,
+                      course.syllabusNodesCount > 0
+                          ? l10n.coursesMetaTocNodes(course.syllabusNodesCount)
+                          : l10n.coursesMetaChapters(course.categoriesCount),
+                    )
                   : (course.description.isNotEmpty ? course.description : ''),
               style: TextStyle(
                 fontSize: 11,
@@ -452,26 +481,30 @@ class _CourseCard extends StatelessWidget {
                         ? FilledButton.tonal(
                             onPressed: enrollBusy ? null : onToggleEnroll,
                             style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(9),
                               ),
                             ),
                             child: Text(
-                              enrollBusy ? '...' : 'Enrolled ✓',
+                              enrollBusy ? '...' : l10n.coursesEnrolledBadge,
                               style: const TextStyle(fontSize: 11),
                             ),
                           )
                         : OutlinedButton(
                             onPressed: enrollBusy ? null : onToggleEnroll,
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(9),
                               ),
                             ),
                             child: Text(
-                              enrollBusy ? '...' : '+ Enroll',
+                              enrollBusy ? '...' : l10n.coursesEnrollButton,
                               style: const TextStyle(fontSize: 11),
                             ),
                           ),
@@ -482,7 +515,7 @@ class _CourseCard extends StatelessWidget {
                   SizedBox(
                     height: 32,
                     child: IconButton.outlined(
-                      tooltip: 'Book-Index Syllabus',
+                      tooltip: l10n.coursesBookIndexTooltip,
                       padding: EdgeInsets.zero,
                       visualDensity: VisualDensity.compact,
                       onPressed: onOpenSyllabus,
@@ -581,11 +614,11 @@ class _CorpusTiles extends ConsumerWidget {
   ];
 
   static String _label(String code, AppLocalizations l10n) => switch (code) {
-        'library' => l10n.commonLibrary,
-        'books' => l10n.booksTitle,
-        'syllabus' => l10n.syllabusTitle,
-        _ => l10n.commonLibrary,
-      };
+    'library' => l10n.commonLibrary,
+    'books' => l10n.booksTitle,
+    'syllabus' => l10n.syllabusTitle,
+    _ => l10n.commonLibrary,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

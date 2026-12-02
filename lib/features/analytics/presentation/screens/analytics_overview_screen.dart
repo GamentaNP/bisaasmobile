@@ -63,8 +63,9 @@ class _AnalyticsOverviewScreenState
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start targeted drill: $e')),
+          SnackBar(content: Text(l10n.analyticsStartDrillError(e))),
         );
       }
     } finally {
@@ -83,12 +84,11 @@ class _AnalyticsOverviewScreenState
         title: Text(l10n.analyticsYourProgress),
         actions: [
           IconButton(
-            tooltip: 'Ask AI Coach',
+            tooltip: l10n.eiceAskAiCoach,
             onPressed: () => showContextualDoubtSheet(
               context,
               surface: 'weak_area_report',
-              questionPreview:
-                  'Analyze my weak subjects, question types, and claimed-vs-verified gaps',
+              questionPreview: 'Analyze my weak subjects, question types, and claimed-vs-verified gaps',
             ),
             icon: const Icon(Icons.auto_awesome_rounded),
           ),
@@ -98,7 +98,9 @@ class _AnalyticsOverviewScreenState
         data: (overview) => RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(analyticsOverviewProvider);
-            await ref.read(analyticsOverviewProvider.future).catchError(
+            await ref
+                .read(analyticsOverviewProvider.future)
+                .catchError(
                   (_) => const AnalyticsOverview(
                     userStats: AnalyticsUserStats(),
                     categoryPerformance: [],
@@ -117,7 +119,9 @@ class _AnalyticsOverviewScreenState
                   Expanded(
                     child: _StatCard(
                       label: l10n.quizResultAccuracy,
-                      value: l10n.commonPercent(overview.userStats.accuracyPercent),
+                      value: l10n.commonPercent(
+                        overview.userStats.accuracyPercent,
+                      ),
                       icon: Icons.flag_rounded,
                     ),
                   ),
@@ -221,20 +225,29 @@ class _AnalyticsOverviewScreenState
               if (overview.betaFreeEnabled) ...[
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.correctGreen.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Text(
-                    'Free Beta Mode Active — targeted question-type & verification drills are unlocked for beta testing.',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                  child: Text(
+                    l10n.analyticsBetaActiveBanner,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
               if (overview.claimVsProof != null) ...[
                 const SizedBox(height: 16),
-                Text('Claim vs Proof Audit', style: theme.textTheme.titleSmall),
+                Text(
+                  l10n.analyticsClaimVsProofTitle,
+                  style: theme.textTheme.titleSmall,
+                ),
                 const SizedBox(height: 6),
                 Card(
                   child: Padding(
@@ -243,8 +256,18 @@ class _AnalyticsOverviewScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Claimed: ${overview.claimVsProof!.claimedAvgPercent.toStringAsFixed(0)}% · Verified: ${overview.claimVsProof!.verifiedAvgPercent.toStringAsFixed(0)}% · Gap: ${overview.claimVsProof!.bluffGapPercent.toStringAsFixed(0)}%',
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                          l10n.analyticsClaimVsProofSummary(
+                            overview.claimVsProof!.claimedAvgPercent
+                                .toStringAsFixed(0),
+                            overview.claimVsProof!.verifiedAvgPercent
+                                .toStringAsFixed(0),
+                            overview.claimVsProof!.bluffGapPercent
+                                .toStringAsFixed(0),
+                          ),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         FilledButton.tonalIcon(
@@ -252,7 +275,11 @@ class _AnalyticsOverviewScreenState
                               ? null
                               : () => _launchDrill(scopeLevel: 'verification'),
                           icon: const Icon(Icons.verified_outlined, size: 16),
-                          label: Text(_launching ? 'Starting...' : 'Verify Claimed Topics'),
+                          label: Text(
+                            _launching
+                                ? l10n.commonStarting
+                                : l10n.analyticsVerifyClaimedTopics,
+                          ),
                         ),
                       ],
                     ),
@@ -261,7 +288,10 @@ class _AnalyticsOverviewScreenState
               ],
               if (overview.questionTypePerformance.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text('Strong & Weak Question Formats', style: theme.textTheme.titleSmall),
+                Text(
+                  l10n.analyticsQuestionFormatsTitle,
+                  style: theme.textTheme.titleSmall,
+                ),
                 const SizedBox(height: 6),
                 for (final qt in overview.questionTypePerformance)
                   Card(
@@ -269,16 +299,27 @@ class _AnalyticsOverviewScreenState
                     child: ListTile(
                       title: Text(qt.label ?? qt.questionType),
                       subtitle: Text(
-                        '${qt.correctAnswers}/${qt.totalAnswered} correct · ${qt.band}${qt.averageTimeSeconds != null ? ' · ${qt.averageTimeSeconds}s avg' : ''}',
+                        l10n.analyticsFormatStats(
+                          qt.correctAnswers,
+                          qt.totalAnswered,
+                          qt.band,
+                          qt.averageTimeSeconds != null
+                              ? ' · ${qt.averageTimeSeconds}s avg'
+                              : '',
+                        ),
                       ),
                       trailing: FilledButton.tonal(
                         onPressed: _launching
                             ? null
                             : () => _launchDrill(
-                                  scopeLevel: 'micro',
-                                  questionType: qt.questionType,
-                                ),
-                        child: Text('${qt.accuracyPercent.toStringAsFixed(0)}% · 10Q'),
+                                scopeLevel: 'micro',
+                                questionType: qt.questionType,
+                              ),
+                        child: Text(
+                          l10n.analyticsDrillCta(
+                            qt.accuracyPercent.toStringAsFixed(0),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -288,11 +329,10 @@ class _AnalyticsOverviewScreenState
                 onPressed: () => showContextualDoubtSheet(
                   context,
                   surface: 'weak_area_report',
-                  questionPreview:
-                      'Analyze my weak subjects, question types, and claimed-vs-verified gaps',
+                  questionPreview: 'Analyze my weak subjects, question types, and claimed-vs-verified gaps',
                 ),
                 icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-                label: const Text('Ask AI Coach About Weaknesses'),
+                label: Text(l10n.analyticsAskCoachWeaknesses),
               ),
             ],
           ),
@@ -338,10 +378,12 @@ class _StatCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(value, style: theme.textTheme.titleMedium),
-                  Text(label,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      )),
+                  Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),

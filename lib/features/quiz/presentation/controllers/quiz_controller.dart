@@ -8,8 +8,6 @@ import 'package:uuid/uuid.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/consent/consent_gate.dart';
 import '../../../../core/analytics/analytics_service.dart';
-import '../../../../core/network/api_exception.dart';
-import '../../../../core/network/api_failure.dart';
 import '../../../../core/logging/app_logger.dart';
 import '../../../../shared/utils/error_message.dart';
 import '../../data/datasources/lifeline_remote_data_source.dart';
@@ -41,12 +39,15 @@ final quizRepositoryProvider = Provider<QuizRepository>((ref) {
   return QuizRepositoryImpl(remote, local: local);
 });
 
-final lifelineRemoteDataSourceProvider = Provider<LifelineRemoteDataSource>((ref) {
+final lifelineRemoteDataSourceProvider = Provider<LifelineRemoteDataSource>((
+  ref,
+) {
   return LifelineRemoteDataSource(ref.watch(dioProvider));
 });
 
-final quizControllerProvider =
-    NotifierProvider<QuizController, QuizState>(QuizController.new);
+final quizControllerProvider = NotifierProvider<QuizController, QuizState>(
+  QuizController.new,
+);
 
 /// What the attempt screen renders for the server's answer-safe hint.
 /// Kept in its own provider so a hint arrival does not need to fake a change
@@ -61,22 +62,23 @@ typedef QuizHintViewState = ({
 class QuizHintViewController extends Notifier<QuizHintViewState> {
   @override
   QuizHintViewState build() => (
-        hint: null,
-        error: null,
-        busy: false,
-        questionId: null,
-      );
+    hint: null,
+    error: null,
+    busy: false,
+    questionId: null,
+  );
 
   QuizHintViewState get view => state;
   set view(QuizHintViewState next) => state = next;
 
-  void clear() => view = (hint: null, error: null, busy: false, questionId: null);
+  void clear() =>
+      view = (hint: null, error: null, busy: false, questionId: null);
 }
 
 final quizHintViewProvider =
     NotifierProvider<QuizHintViewController, QuizHintViewState>(
-  QuizHintViewController.new,
-);
+      QuizHintViewController.new,
+    );
 
 // ── Controller ─────────────────────────────────────────────────────────────
 
@@ -92,22 +94,22 @@ class QuizController extends Notifier<QuizState> {
   /// `time_taken_seconds` with the answer. Reset on every advance.
   DateTime? _questionShownAt;
 
+  /// Deadline until which the countdown clock stays frozen (Time Freeze lifeline).
+  DateTime? _frozenUntil;
+
   /// Start is a single logical write: the key is minted once per intent and
   /// reused when the error screen retries, so a lost response cannot seed a
   /// second attempt. Cleared only once the attempt is genuinely playable.
   String? _startKey;
   ({String quizId, int? categoryId, List<int> questionIds})? _startIntent;
 
-  /// Answer writes are keyed by the logical answer, not by the tap. The cached
-  /// result lets a replayed write return the original verdict rather than a
-  /// generic failure.
-  final Map<String, String> _answerKeys = <String, String>{};
-  final Map<String, AttemptResult> _answerResults = <String, AttemptResult>{};
+  /// Preserve the original timing and key for each logical answer retry.
+  final Map<(String, String, String), ({String key, int? seconds})>
+  _answerRequests = {};
 
   /// A failed completion must be retried against the SAME attempt. Remembering
   /// it also lets the screen offer "retry completion" instead of "start over".
   String? _failedCompletionAttemptId;
-  QuizResult? _completedResult;
 
   /// True when the error screen should retry a completion, not start a new
   /// quiz (C3). Read by the screen through the notifier.
@@ -115,7 +117,8 @@ class QuizController extends Notifier<QuizState> {
 
   QuizRepository get _repo => ref.read(quizRepositoryProvider);
   QuizRemoteDataSource get _remote => ref.read(quizRemoteDataSourceProvider);
-  LifelineRemoteDataSource get _lifelines => ref.read(lifelineRemoteDataSourceProvider);
+  LifelineRemoteDataSource get _lifelines =>
+      ref.read(lifelineRemoteDataSourceProvider);
 
   void _clearHint() => ref.read(quizHintViewProvider.notifier).clear();
 
@@ -142,17 +145,19 @@ class QuizController extends Notifier<QuizState> {
     final isRetry = _startKey != null && _startIntent?.quizId == quizId;
     if (!isRetry) {
       _startKey = 'quiz-start-$quizId-${_uuid.v4()}';
-      _answerKeys.clear();
-      _answerResults.clear();
+      _answerRequests.clear();
     }
     _failedCompletionAttemptId = null;
-    _completedResult = null;
+    _frozenUntil = null;
     _clearHint();
     state = QuizState.initial();
 
     try {
       // 1. Fetch questions (remote with Drift fallback for offline)
-      final session = await _repo.getQuizSession(quizId, categoryId: categoryId);
+      final session = await _repo.getQuizSession(
+        quizId,
+        categoryId: categoryId,
+      );
       final isOfflineCache = session.title.startsWith('Offline Practice');
 
       // A zero-question session cannot be played and must never be seeded on
@@ -191,26 +196,16 @@ class QuizController extends Notifier<QuizState> {
           questionIds: questionIds.isNotEmpty ? questionIds : null,
         );
       } on DioException catch (e) {
-        // A replay/conflict means the keyed start already happened. Return the
-        // attempt the server reports instead of declaring a fresh offline run.
-        if (_isIdempotentReplay(e)) {
-          final replayedId = _attemptIdFromError(e);
-          if (replayedId != null) {
-            attemptId = replayedId;
-          } else {
-            rethrow;
-          }
+        final offline =
+            e.type == DioExceptionType.connectionError ||
+            e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.receiveTimeout ||
+            e.response == null;
+        if (offline) {
+          attemptId = 'offline-${_uuid.v4()}';
+          isOffline = true;
         } else {
-          final offline = e.type == DioExceptionType.connectionError ||
-              e.type == DioExceptionType.connectionTimeout ||
-              e.type == DioExceptionType.receiveTimeout ||
-              e.response == null;
-          if (offline) {
-            attemptId = 'offline-${_uuid.v4()}';
-            isOffline = true;
-          } else {
-            rethrow;
-          }
+          rethrow;
         }
       }
 
@@ -237,7 +232,10 @@ class QuizController extends Notifier<QuizState> {
       try {
         final a = ref.read(analyticsProvider);
         if (isOffline) {
-          await a.log(AnalyticsEvents.quizStart, params: {'mode': 'offline', 'quiz_id': quizId});
+          await a.log(
+            AnalyticsEvents.quizStart,
+            params: {'mode': 'offline', 'quiz_id': quizId},
+          );
         } else {
           await a.log(AnalyticsEvents.quizStart, params: {'quiz_id': quizId});
         }
@@ -293,20 +291,21 @@ class QuizController extends Notifier<QuizState> {
       return;
     }
 
-    final answerKey = '$attemptId:${question.id}';
-    final idempotencyKey = _answerKeys.putIfAbsent(
-      answerKey,
-      () => 'quiz-answer-$attemptId-${question.id}-${_uuid.v4()}',
+    final request = _answerRequests.putIfAbsent(
+      (attemptId, question.id, optionId),
+      () => (
+        key: 'quiz-answer-$attemptId-${question.id}-${_uuid.v4()}',
+        seconds: _secondsOnThisQuestion(),
+      ),
     );
     try {
       final result = await _repo.submitAnswer(
         attemptId: attemptId,
         questionId: question.id,
         selectedOptionId: optionId,
-        idempotencyKey: idempotencyKey,
-        timeTakenSeconds: _secondsOnThisQuestion(),
+        idempotencyKey: request.key,
+        timeTakenSeconds: request.seconds,
       );
-      _answerResults[answerKey] = result;
 
       final updatedAnswers = Map<String, AttemptResult>.from(state.answers)
         ..[question.id] = result;
@@ -325,34 +324,14 @@ class QuizController extends Notifier<QuizState> {
         errorMessage: null,
       );
       try {
-        await ref.read(analyticsProvider).log(AnalyticsEvents.quizAnswer, params: {'is_correct': result.isCorrect ? 1 : 0});
+        await ref
+            .read(analyticsProvider)
+            .log(
+              AnalyticsEvents.quizAnswer,
+              params: {'is_correct': result.isCorrect ? 1 : 0},
+            );
       } catch (_) {}
     } catch (e) {
-      // A replayed write already succeeded server-side. Return the original
-      // result (or the honest "verdict pending" marker when the first response
-      // was lost) instead of telling the user their answer never arrived.
-      if (_isIdempotentReplay(e)) {
-        final result = _answerResults[answerKey] ??
-            AttemptResult(
-              questionId: question.id,
-              selectedOptionId: optionId,
-              isCorrect: false,
-              xpEarned: 0,
-              coinsEarned: 0,
-              correctOptionId: '',
-              explanation: appL10n().quizAnswerSubmitted,
-            );
-        _answerResults[answerKey] = result;
-        final replayedAnswers = Map<String, AttemptResult>.from(state.answers)
-          ..[question.id] = result;
-        state = state.copyWith(
-          phase: QuizPhase.feedback,
-          lastResult: result,
-          answers: replayedAnswers,
-          errorMessage: null,
-        );
-        return;
-      }
       // The write outbox is deliberately unwired: nothing is queued and
       // nothing reconciles. Keep the question in `answering` with the
       // selection intact so the user can retry instead of being told a lie.
@@ -399,7 +378,10 @@ class QuizController extends Notifier<QuizState> {
   Future<void> loadHint() async {
     final question = state.currentQuestion;
     final attemptId = state.attemptId;
-    if (question == null || attemptId == null || attemptId.startsWith('offline-')) return;
+    if (question == null ||
+        attemptId == null ||
+        attemptId.startsWith('offline-'))
+      return;
     final questionId = int.tryParse(question.id);
     if (questionId == null) return;
     if (ref.read(quizHintViewProvider).busy) return;
@@ -419,7 +401,12 @@ class QuizController extends Notifier<QuizState> {
         }
         return;
       }
-      view.view = (hint: hint.hint, error: null, busy: false, questionId: questionId);
+      view.view = (
+        hint: hint.hint,
+        error: null,
+        busy: false,
+        questionId: questionId,
+      );
     } catch (e) {
       AppLogger.w('quiz hint failed for question $questionId: $e');
       if (!ref.mounted) return;
@@ -489,7 +476,11 @@ class QuizController extends Notifier<QuizState> {
       // Prefer a banked token; otherwise buy and apply in one server call.
       // (`use` 404s/422s without inventory, so the choice matters.)
       final result = offered != null && offered.hasBankedUse
-          ? await _lifelines.use(attemptId: attemptId, slug: slug, questionId: questionId)
+          ? await _lifelines.use(
+              attemptId: attemptId,
+              slug: slug,
+              questionId: questionId,
+            )
           : await _lifelines.purchaseAndUse(
               attemptId: attemptId,
               slug: slug,
@@ -510,7 +501,8 @@ class QuizController extends Notifier<QuizState> {
       AppLogger.w('lifeline $slug failed: $e');
       state = state.copyWith(
         busyLifelineSlug: null,
-        lifelineNotice: 'Could not use ${offered?.name ?? slug}. ${_lifelineError(e)}',
+        lifelineNotice:
+            'Could not use ${offered?.name ?? slug}. ${_lifelineError(e)}',
       );
       return null;
     }
@@ -527,9 +519,12 @@ class QuizController extends Notifier<QuizState> {
     if (effect.hiddenOptionKeys.isNotEmpty) {
       return appL10n().lifelineWrongRemoved(effect.hiddenOptionKeys.length);
     }
-    if (effect.correctAnswer != null) return appL10n().lifelineCorrectAnswer(effect.correctAnswer!);
-    if (effect.extraSeconds != null) return appL10n().lifelineTimeAdded(effect.extraSeconds!);
-    if (effect.freezeSeconds != null) return appL10n().lifelineTimerFrozen(effect.freezeSeconds!);
+    if (effect.correctAnswer != null)
+      return appL10n().lifelineCorrectAnswer(effect.correctAnswer!);
+    if (effect.extraSeconds != null)
+      return appL10n().lifelineTimeAdded(effect.extraSeconds!);
+    if (effect.freezeSeconds != null)
+      return appL10n().lifelineTimerFrozen(effect.freezeSeconds!);
     if (effect.shieldActive ?? false) return appL10n().lifelineShieldActive;
     if (effect.doubleXpActive ?? false) return appL10n().lifelineDoubleXp;
     if (effect.poll != null) return appL10n().lifelineAudiencePoll;
@@ -539,8 +534,10 @@ class QuizController extends Notifier<QuizState> {
 
   static String _lifelineError(Object e) {
     final text = e.toString();
-    if (text.contains('INSUFFICIENT_COINS')) return appL10n().lifelineNotEnoughCoins;
-    if (text.contains('LIFELINE_INVALID_QUESTION')) return appL10n().lifelineNotValidForQuestion;
+    if (text.contains('INSUFFICIENT_COINS'))
+      return appL10n().lifelineNotEnoughCoins;
+    if (text.contains('LIFELINE_INVALID_QUESTION'))
+      return appL10n().lifelineNotValidForQuestion;
     if (text.contains('LIFELINE_ALREADY_USED') || text.contains('409')) {
       return appL10n().lifelineAlreadyUsed;
     }
@@ -563,7 +560,13 @@ class QuizController extends Notifier<QuizState> {
     _timer?.cancel();
     // Read the deadline from state on every tick: a server-granted lifeline can
     // extend it mid-run, and a captured local would silently drop that effect.
+    // While a Time Freeze lifeline is active (`_frozenUntil` in the future),
+    // elapsed time pauses without artificially inflating durationSeconds.
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final frozenUntil = _frozenUntil;
+      if (frozenUntil != null && DateTime.now().isBefore(frozenUntil)) {
+        return;
+      }
       final deadline = state.session?.durationSeconds ?? totalSeconds;
       final newElapsed = state.elapsedSeconds + 1;
       if (newElapsed >= deadline) {
@@ -583,14 +586,19 @@ class QuizController extends Notifier<QuizState> {
     final session = state.session;
     if (session == null) return;
     final extra = effect.extraSeconds ?? 0;
-    var freeze = effect.freezeSeconds ?? 0;
-    final until = effect.frozenUntil;
-    if (until != null) {
-      final remaining = until.difference(DateTime.now()).inSeconds;
-      if (remaining > freeze) freeze = remaining;
+    final freeze = effect.freezeSeconds ?? 0;
+    final now = DateTime.now();
+    var nextFrozenUntil = effect.frozenUntil;
+    if (nextFrozenUntil == null && freeze > 0) {
+      nextFrozenUntil = now.add(Duration(seconds: freeze));
     }
-    if (extra <= 0 && freeze <= 0) return;
-    final extended = session.durationSeconds + extra + freeze;
+    if (nextFrozenUntil != null && nextFrozenUntil.isAfter(now)) {
+      if (_frozenUntil == null || nextFrozenUntil.isAfter(_frozenUntil!)) {
+        _frozenUntil = nextFrozenUntil;
+      }
+    }
+    if (extra <= 0) return;
+    final extended = session.durationSeconds + extra;
     state = state.copyWith(
       session: QuizSession(
         id: session.id,
@@ -619,29 +627,27 @@ class QuizController extends Notifier<QuizState> {
         idempotencyKey: 'quiz-complete-$attemptId',
       );
     } catch (e) {
-      if (_isIdempotentReplay(e) && _completedResult != null) {
-        result = _completedResult!;
-      } else {
-        // Stay on THIS attempt: the error screen must retry the completion,
-        // never call startSession() and orphan the attempt.
-        _failedCompletionAttemptId = attemptId;
-        state = state.copyWith(
-          phase: QuizPhase.error,
-          errorMessage: appL10n().quizFinishFailed,
-        );
-        AppLogger.w('quiz completion failed for $attemptId: $e');
-        return;
-      }
+      _failedCompletionAttemptId = attemptId;
+      state = state.copyWith(
+        phase: QuizPhase.error,
+        errorMessage: appL10n().quizFinishFailed,
+      );
+      AppLogger.w('quiz completion failed for $attemptId: $e');
+      return;
     }
     _failedCompletionAttemptId = null;
-    _completedResult = result;
     state = state.copyWith(phase: QuizPhase.finished, quizResult: result);
     try {
-      await ref.read(analyticsProvider).log(AnalyticsEvents.quizComplete, params: {
-        'correct': result.correctAnswers,
-        'total': result.totalQuestions,
-        'xp': result.totalXpEarned,
-      });
+      await ref
+          .read(analyticsProvider)
+          .log(
+            AnalyticsEvents.quizComplete,
+            params: {
+              'correct': result.correctAnswers,
+              'total': result.totalQuestions,
+              'xp': result.totalXpEarned,
+            },
+          );
     } catch (_) {}
   }
 
@@ -681,9 +687,9 @@ class QuizController extends Notifier<QuizState> {
     _timer?.cancel();
     state = QuizState.initial();
     _failedCompletionAttemptId = null;
-    _completedResult = null;
     _startKey = null;
     _startIntent = null;
+    _frozenUntil = null;
     _clearHint();
     try {
       final payload = await _remote.fetchAttempt(attemptId);
@@ -702,12 +708,17 @@ class QuizController extends Notifier<QuizState> {
         final row = payload.rows[i];
         elapsed += int.tryParse('${row['time_taken_seconds'] ?? 0}') ?? 0;
         final given = row['given_answer'];
-        final answered = row['answered'] == true ||
+        final answered =
+            row['answered'] == true ||
             (given != null && given.toString().isNotEmpty);
         final skipped = row['skipped'] == true;
-        final questionId = (row['question_id'] ??
-                (row['question'] is Map ? (row['question'] as Map)['id'] : null) ?? '')
-            .toString();
+        final questionId =
+            (row['question_id'] ??
+                    (row['question'] is Map
+                        ? (row['question'] as Map)['id']
+                        : null) ??
+                    '')
+                .toString();
         if ((answered || skipped) && questionId.isNotEmpty) {
           answers[questionId] = AttemptResult(
             questionId: questionId,
@@ -743,25 +754,5 @@ class QuizController extends Notifier<QuizState> {
         errorMessage: errorMessage(e),
       );
     }
-  }
-
-  bool _isIdempotentReplay(Object error) {
-    final api = toApiException(error);
-    if (api.code == ApiErrorCode.idempotencyConflict) return true;
-    if (error is DioException) {
-      final header = error.response?.headers.value('X-Idempotent-Replay');
-      if (header?.toLowerCase() == 'true') return true;
-    }
-    return false;
-  }
-
-  String? _attemptIdFromError(Object error) {
-    final api = toApiException(error);
-    final details = api.details;
-    if (details is Map) {
-      final raw = details['attempt_id'] ?? details['id'];
-      if (raw != null) return raw.toString();
-    }
-    return null;
   }
 }

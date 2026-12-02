@@ -1,4 +1,4 @@
-import 'package:bisaasmobile/features/eice/presentation/widgets/flip_countdown.dart';
+import 'package:bisaasmobile/shared/widgets/flip_countdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,7 +55,9 @@ void main() {
   testWidgets('collapses to zeros once the target has passed', (tester) async {
     await tester.pumpWidget(
       host(
-        targetDate: start.subtract(const Duration(seconds: 1)).toIso8601String(),
+        targetDate: start
+            .subtract(const Duration(seconds: 1))
+            .toIso8601String(),
         daysRemaining: 0,
         now: () => start,
       ),

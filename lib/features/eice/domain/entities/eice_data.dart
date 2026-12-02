@@ -42,10 +42,26 @@ class EicePayload {
         .toList(growable: false);
   }
 
-  Map<String, dynamic> get _exam =>
-      raw['exam'] is Map<String, dynamic>
-          ? raw['exam'] as Map<String, dynamic>
-          : const <String, dynamic>{};
+  Map<String, dynamic> get _primaryPlan {
+    if (raw['primary_exam'] is Map<String, dynamic>) {
+      return raw['primary_exam'] as Map<String, dynamic>;
+    }
+    final rows = raw['exams'];
+    if (rows is List && rows.isNotEmpty && rows.first is Map<String, dynamic>) {
+      return rows.first as Map<String, dynamic>;
+    }
+    return const <String, dynamic>{};
+  }
+
+  Map<String, dynamic> get _exam {
+    if (raw['exam'] is Map<String, dynamic>) {
+      return raw['exam'] as Map<String, dynamic>;
+    }
+    if (_primaryPlan['exam'] is Map<String, dynamic>) {
+      return _primaryPlan['exam'] as Map<String, dynamic>;
+    }
+    return const <String, dynamic>{};
+  }
 
   /// The server nests exam details under `exam` on the full plan and publishes
   /// `exam_name` directly on the coach payload. Both are its own fields.
@@ -54,31 +70,41 @@ class EicePayload {
   String? get targetDate =>
       _stringOf(_exam['target_date'] ?? raw['target_date']);
 
-  int? get daysRemaining =>
-      _intOf(raw['days_remaining'] ?? raw['days_to_exam']);
+  int? get daysRemaining => _intOf(
+    raw['days_remaining'] ??
+        raw['days_to_exam'] ??
+        _primaryPlan['days_remaining'],
+  );
 
   String? get timezoneLabel => _stringOf(
-        scientificScheduleMeta?['timezone'] ??
-            _multiStrategy['timezone'] ??
-            raw['timezone'],
-      );
+    scientificScheduleMeta?['timezone'] ??
+        _multiStrategy['timezone'] ??
+        raw['timezone'],
+  );
 
   Map<String, dynamic> get _multiStrategy =>
       raw['multi_course_strategy'] is Map<String, dynamic>
-          ? raw['multi_course_strategy'] as Map<String, dynamic>
-          : const <String, dynamic>{};
+      ? raw['multi_course_strategy'] as Map<String, dynamic>
+      : const <String, dynamic>{};
 
   Map<String, dynamic>? get scientificScheduleMeta =>
       _multiStrategy['scientific_schedule'] is Map<String, dynamic>
-          ? _multiStrategy['scientific_schedule'] as Map<String, dynamic>
-          : null;
+      ? _multiStrategy['scientific_schedule'] as Map<String, dynamic>
+      : null;
 
-  Map<String, dynamic>? get competitionTarget =>
-      raw['competition_target'] is Map<String, dynamic>
-          ? raw['competition_target'] as Map<String, dynamic>
-          : (_examsList.isNotEmpty && _examsList.first['competition_target'] is Map<String, dynamic>
-              ? _examsList.first['competition_target'] as Map<String, dynamic>
-              : null);
+  Map<String, dynamic>? get competitionTarget {
+    if (raw['competition_target'] is Map<String, dynamic>) {
+      return raw['competition_target'] as Map<String, dynamic>;
+    }
+    if (_primaryPlan['competition_target'] is Map<String, dynamic>) {
+      return _primaryPlan['competition_target'] as Map<String, dynamic>;
+    }
+    if (_examsList.isNotEmpty &&
+        _examsList.first['competition_target'] is Map<String, dynamic>) {
+      return _examsList.first['competition_target'] as Map<String, dynamic>;
+    }
+    return null;
+  }
 
   List<Map<String, dynamic>> get _examsList {
     final rows = raw['exams'];
@@ -86,7 +112,25 @@ class EicePayload {
     return rows.whereType<Map<String, dynamic>>().toList(growable: false);
   }
 
-  List<Map<String, dynamic>> get examSummaries => _examsList;
+  /// Flattens `{ exam: { id, exam_name, ... }, days_remaining, ... }` entries
+  /// from combined plans while leaving already-flat test payloads unchanged.
+  List<Map<String, dynamic>> get examSummaries {
+    return _examsList
+        .map((entry) {
+          if (entry['exam'] is Map<String, dynamic>) {
+            final examMap = Map<String, dynamic>.from(
+              entry['exam'] as Map<String, dynamic>,
+            );
+            if (entry['days_remaining'] != null &&
+                examMap['days_remaining'] == null) {
+              examMap['days_remaining'] = entry['days_remaining'];
+            }
+            return examMap;
+          }
+          return entry;
+        })
+        .toList(growable: false);
+  }
 
   List<Map<String, dynamic>> get perExamBudget {
     final rows = _multiStrategy['per_exam_budget'];
@@ -100,9 +144,9 @@ class EicePayload {
       return sched.whereType<Map<String, dynamic>>().toList(growable: false);
     }
     if (sched is Map<String, dynamic> && sched['slots'] is List) {
-      return (sched['slots'] as List)
-          .whereType<Map<String, dynamic>>()
-          .toList(growable: false);
+      return (sched['slots'] as List).whereType<Map<String, dynamic>>().toList(
+        growable: false,
+      );
     }
     return const <Map<String, dynamic>>[];
   }
@@ -127,8 +171,8 @@ class EicePayload {
 
   Map<String, dynamic>? get diagnostics =>
       raw['diagnostics'] is Map<String, dynamic>
-          ? raw['diagnostics'] as Map<String, dynamic>
-          : null;
+      ? raw['diagnostics'] as Map<String, dynamic>
+      : null;
 
   bool get isBetaFreeEnabled {
     final beta = raw['beta_access'];
@@ -219,9 +263,9 @@ class StudyPlanDay {
       isRestDay: _isRestDay(json),
       allocations: rawAllocations is List
           ? rawAllocations
-              .whereType<Map<String, dynamic>>()
-              .map(StudyPlanAllocation.fromJson)
-              .toList(growable: false)
+                .whereType<Map<String, dynamic>>()
+                .map(StudyPlanAllocation.fromJson)
+                .toList(growable: false)
           : const <StudyPlanAllocation>[],
     );
   }
@@ -247,8 +291,7 @@ class StudyPlanAllocation {
       title: _stringOf(json['title']) ?? '',
       progressPercent: _intOf(json['progress_percent']) ?? 0,
       categoryName: _stringOf(json['category_name']),
-      courseName:
-          _stringOf(json['course_name'] ?? json['exam_name']),
+      courseName: _stringOf(json['course_name'] ?? json['exam_name']),
     );
   }
 

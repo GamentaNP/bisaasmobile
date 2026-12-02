@@ -64,8 +64,9 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start $scopeLevel quiz: $e')),
+          SnackBar(content: Text(l10n.syllabusStartQuizError(scopeLevel, e))),
         );
       }
     } finally {
@@ -76,8 +77,12 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(syllabusTreeControllerProvider(widget.versionPublicId));
-    final notifier = ref.read(syllabusTreeControllerProvider(widget.versionPublicId).notifier);
+    final state = ref.watch(
+      syllabusTreeControllerProvider(widget.versionPublicId),
+    );
+    final notifier = ref.read(
+      syllabusTreeControllerProvider(widget.versionPublicId).notifier,
+    );
     final preferNative = _preferNative(ref);
 
     return Scaffold(
@@ -94,8 +99,11 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
       body: state.isLoading && state.tree == null
           ? const Center(child: CircularProgressIndicator())
           : state.error != null && state.tree == null
-              ? _ErrorView(message: state.error!, onRetry: () => notifier.load(widget.versionPublicId, force: true))
-              : _body(context, state, preferNative),
+          ? _ErrorView(
+              message: state.error!,
+              onRetry: () => notifier.load(widget.versionPublicId, force: true),
+            )
+          : _body(context, state, preferNative),
       bottomNavigationBar: _SearchBar(
         onChanged: (v) => setState(() => _query = v),
       ),
@@ -107,7 +115,11 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
     return code != null && code != 'en';
   }
 
-  Widget _body(BuildContext context, SyllabusTreeState state, bool preferNative) {
+  Widget _body(
+    BuildContext context,
+    SyllabusTreeState state,
+    bool preferNative,
+  ) {
     final l10n = AppLocalizations.of(context)!;
     final tree = state.tree;
     if (tree == null || tree.isEmpty) {
@@ -125,9 +137,12 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
         itemCount: matches.length,
         itemBuilder: (context, i) => _NodeRow(
           node: matches[i],
-          expanded: true,
-          onToggle: null,
-          onOpen: () => _openQuestions(matches[i]),
+          expandedIds: _expanded,
+          forceExpanded: true,
+          onToggleNode: (id) => setState(() {
+            if (!_expanded.remove(id)) _expanded.add(id);
+          }),
+          onOpenNode: _openQuestions,
           onLaunchScope: _launchTargetedQuiz,
           launchingNodeId: _launchingNodeId,
           preferNative: preferNative,
@@ -139,16 +154,17 @@ class _SyllabusTreeScreenState extends ConsumerState<SyllabusTreeScreen> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
         _Summary(tree: tree),
-        if (state.blueprints.isNotEmpty) _BlueprintPanel(blueprints: state.blueprints),
+        if (state.blueprints.isNotEmpty)
+          _BlueprintPanel(blueprints: state.blueprints),
         const Divider(height: 1),
         for (final node in tree.nodes)
           _NodeRow(
             node: node,
-            expanded: _expanded.contains(node.id),
-            onToggle: () => setState(() {
-              if (!_expanded.remove(node.id)) _expanded.add(node.id);
+            expandedIds: _expanded,
+            onToggleNode: (id) => setState(() {
+              if (!_expanded.remove(id)) _expanded.add(id);
             }),
-            onOpen: () => _openQuestions(node),
+            onOpenNode: _openQuestions,
             onLaunchScope: _launchTargetedQuiz,
             launchingNodeId: _launchingNodeId,
             preferNative: preferNative,
@@ -175,16 +191,24 @@ class _Summary extends StatelessWidget {
     // The version card advertises the full topic count while a depth-scoped tree
     // request returns only what it fetched, so the label says which it is rather
     // than letting the two numbers appear to contradict each other.
-    final topicsLabel = tree.depthLimited ? l10n.syllabusTopicsLoaded : l10n.syllabusTopicsLabel;
+    final topicsLabel = tree.depthLimited
+        ? l10n.syllabusTopicsLoaded
+        : l10n.syllabusTopicsLabel;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         children: [
           _Stat(value: '${tree.nodeCount}', label: topicsLabel),
           const SizedBox(width: 24),
-          _Stat(value: '${tree.examinableNodeCount}', label: l10n.syllabusExaminable),
+          _Stat(
+            value: '${tree.examinableNodeCount}',
+            label: l10n.syllabusExaminable,
+          ),
           const SizedBox(width: 24),
-          _Stat(value: '${tree.totalQuestionCount}', label: l10n.syllabusQuestions),
+          _Stat(
+            value: '${tree.totalQuestionCount}',
+            label: l10n.syllabusQuestions,
+          ),
         ],
       ),
     );
@@ -227,7 +251,10 @@ class _BlueprintPanel extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return ExpansionTile(
-      title: Text(l10n.syllabusPaperBlueprint, style: theme.textTheme.titleSmall),
+      title: Text(
+        l10n.syllabusPaperBlueprint,
+        style: theme.textTheme.titleSmall,
+      ),
       subtitle: Text(
         blueprints.length == 1
             ? blueprints.first.name
@@ -258,11 +285,18 @@ class _PaperBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          l10n.syllabusMarksQuestions(_num(paper.totalMarks), paper.totalQuestions),
+          l10n.syllabusMarksQuestions(
+            _num(paper.totalMarks),
+            paper.totalQuestions,
+          ),
           style: theme.textTheme.bodyMedium,
         ),
-        if (paper.negativeMarkingMode != null && paper.negativeMarkingMode != 'none')
-          Text(l10n.syllabusNegativeMarking(paper.negativeMarkingMode ?? '—'), style: theme.textTheme.labelSmall),
+        if (paper.negativeMarkingMode != null &&
+            paper.negativeMarkingMode != 'none')
+          Text(
+            l10n.syllabusNegativeMarking(paper.negativeMarkingMode ?? '—'),
+            style: theme.textTheme.labelSmall,
+          ),
         const SizedBox(height: 8),
         for (final s in paper.sections)
           Padding(
@@ -273,11 +307,16 @@ class _PaperBody extends StatelessWidget {
                 // leads rather than rendering as an empty " · Part II".
                 Expanded(
                   child: Text(
-                    s.sectionCode == null ? s.name : '${s.sectionCode} · ${s.name}',
+                    s.sectionCode == null
+                        ? s.name
+                        : '${s.sectionCode} · ${s.name}',
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
-                Text(l10n.syllabusMarks(_num(s.marks)), style: theme.textTheme.bodySmall),
+                Text(
+                  l10n.syllabusMarks(_num(s.marks)),
+                  style: theme.textTheme.bodySmall,
+                ),
               ],
             ),
           ),
@@ -286,12 +325,17 @@ class _PaperBody extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               l10n.syllabusBlueprintMismatch,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
             ),
           ),
         if (paper.rules.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(l10n.syllabusCoversTopics(paper.rules.length), style: theme.textTheme.labelSmall),
+          Text(
+            l10n.syllabusCoversTopics(paper.rules.length),
+            style: theme.textTheme.labelSmall,
+          ),
         ],
       ],
     );
@@ -305,21 +349,24 @@ String _num(double v) =>
 class _NodeRow extends StatelessWidget {
   const _NodeRow({
     required this.node,
-    required this.expanded,
-    required this.onOpen,
+    required this.expandedIds,
+    required this.onOpenNode,
     required this.preferNative,
     required this.onLaunchScope,
     this.launchingNodeId,
-    this.onToggle,
+    this.onToggleNode,
+    this.forceExpanded = false,
   });
 
   final SyllabusNode node;
-  final bool expanded;
-  final VoidCallback? onToggle;
-  final VoidCallback onOpen;
+  final Set<int> expandedIds;
+  final ValueChanged<int>? onToggleNode;
+  final ValueChanged<SyllabusNode> onOpenNode;
   final bool preferNative;
-  final Future<void> Function(SyllabusNode node, String scopeLevel) onLaunchScope;
+  final Future<void> Function(SyllabusNode node, String scopeLevel)
+  onLaunchScope;
   final int? launchingNodeId;
+  final bool forceExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -328,12 +375,15 @@ class _NodeRow extends StatelessWidget {
     final title = _title(preferNative);
     final indent = 16.0 + (node.depth.clamp(0, 5) * 14);
     final isLaunching = launchingNodeId == node.id;
+    final expanded = forceExpanded || expandedIds.contains(node.id);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InkWell(
-          onTap: onToggle,
+          onTap: node.hasChildren && onToggleNode != null
+              ? () => onToggleNode!(node.id)
+              : null,
           child: Padding(
             padding: EdgeInsets.fromLTRB(indent, 10, 16, 10),
             child: Column(
@@ -352,7 +402,10 @@ class _NodeRow extends StatelessWidget {
                     const SizedBox(width: 4),
                     if (node.nodeCode != null && node.nodeCode!.isNotEmpty) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.brand.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
@@ -392,7 +445,7 @@ class _NodeRow extends StatelessWidget {
                     ),
                     if (node.questionCount > 0)
                       TextButton(
-                        onPressed: onOpen,
+                        onPressed: () => onOpenNode(node),
                         child: Text(l10n.practice),
                       ),
                   ],
@@ -406,21 +459,38 @@ class _NodeRow extends StatelessWidget {
                       children: [
                         ActionChip(
                           visualDensity: VisualDensity.compact,
-                          label: Text(isLaunching ? 'Starting...' : 'Micro 10 Qs', style: const TextStyle(fontSize: 11)),
+                          label: Text(
+                            isLaunching
+                                ? l10n.commonStarting
+                                : l10n.syllabusMicro10Qs,
+                            style: const TextStyle(fontSize: 11),
+                          ),
                           avatar: const Icon(Icons.bolt_rounded, size: 14),
-                          onPressed: isLaunching ? null : () => onLaunchScope(node, 'micro'),
+                          onPressed: isLaunching
+                              ? null
+                              : () => onLaunchScope(node, 'micro'),
                         ),
                         ActionChip(
                           visualDensity: VisualDensity.compact,
-                          label: const Text('Chapter Test', style: TextStyle(fontSize: 11)),
+                          label: Text(
+                            l10n.syllabusChapterTest,
+                            style: const TextStyle(fontSize: 11),
+                          ),
                           avatar: const Icon(Icons.quiz_outlined, size: 14),
-                          onPressed: isLaunching ? null : () => onLaunchScope(node, 'chapter'),
+                          onPressed: isLaunching
+                              ? null
+                              : () => onLaunchScope(node, 'chapter'),
                         ),
                         ActionChip(
                           visualDensity: VisualDensity.compact,
-                          label: const Text('Verify Claim', style: TextStyle(fontSize: 11)),
+                          label: Text(
+                            l10n.syllabusVerifyClaim,
+                            style: const TextStyle(fontSize: 11),
+                          ),
                           avatar: const Icon(Icons.verified_outlined, size: 14),
-                          onPressed: isLaunching ? null : () => onLaunchScope(node, 'verification'),
+                          onPressed: isLaunching
+                              ? null
+                              : () => onLaunchScope(node, 'verification'),
                         ),
                       ],
                     ),
@@ -433,9 +503,9 @@ class _NodeRow extends StatelessWidget {
           for (final child in node.children)
             _NodeRow(
               node: child,
-              expanded: false,
-              onToggle: null,
-              onOpen: onOpen,
+              expandedIds: expandedIds,
+              onToggleNode: onToggleNode,
+              onOpenNode: onOpenNode,
               onLaunchScope: onLaunchScope,
               launchingNodeId: launchingNodeId,
               preferNative: preferNative,
@@ -445,7 +515,9 @@ class _NodeRow extends StatelessWidget {
   }
 
   String _title(bool preferNative) {
-    if (preferNative && node.titleNe != null && node.titleNe!.trim().isNotEmpty) {
+    if (preferNative &&
+        node.titleNe != null &&
+        node.titleNe!.trim().isNotEmpty) {
       return node.titleNe!;
     }
     return node.title;
@@ -504,7 +576,11 @@ class _ErrorView extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 48),
-        Icon(Icons.cloud_off, size: 48, color: Theme.of(context).colorScheme.outline),
+        Icon(
+          Icons.cloud_off,
+          size: 48,
+          color: Theme.of(context).colorScheme.outline,
+        ),
         const SizedBox(height: 16),
         Text(message, textAlign: TextAlign.center),
         const SizedBox(height: 16),
@@ -531,7 +607,11 @@ class _EmptyView extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 48),
-        Icon(Icons.account_tree_outlined, size: 48, color: Theme.of(context).colorScheme.outline),
+        Icon(
+          Icons.account_tree_outlined,
+          size: 48,
+          color: Theme.of(context).colorScheme.outline,
+        ),
         const SizedBox(height: 16),
         Text(message, textAlign: TextAlign.center),
       ],

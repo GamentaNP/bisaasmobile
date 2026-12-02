@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/analytics/analytics_service.dart';
 import '../../../../core/consent/consent_gate.dart';
@@ -13,7 +14,7 @@ import '../../../../shared/widgets/chunky/chunky_kit.dart';
 import '../../../../shared/widgets/answer_feedback_lottie.dart';
 import '../../../../shared/widgets/contextual_doubt_sheet.dart';
 import '../../../../shared/widgets/glassmorphic_card.dart';
-import '../../../eice/presentation/widgets/flip_countdown.dart';
+import '../../../../shared/widgets/flip_countdown.dart';
 import '../../domain/entities/question.dart';
 import '../controllers/quiz_controller.dart';
 import '../state/quiz_state.dart';
@@ -51,7 +52,9 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
     super.initState();
     // Start session after frame — avoids setState during build
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(quizControllerProvider.notifier).startSession(
+      ref
+          .read(quizControllerProvider.notifier)
+          .startSession(
             widget.quizId,
             categoryId: widget.categoryId,
             attemptId: widget.attemptId,
@@ -66,7 +69,9 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
   /// reported as such instead of being silently dropped.
   Future<void> _useLifeline(String slug) async {
     final l10n = AppLocalizations.of(context)!;
-    final effect = await ref.read(quizControllerProvider.notifier).useLifeline(slug);
+    final effect = await ref
+        .read(quizControllerProvider.notifier)
+        .useLifeline(slug);
     if (!mounted) return;
     if (effect != null && !effect.hasVisibleOutcome) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -88,14 +93,24 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
     final result = next.lastResult;
     if (result == null) return;
     if (result.correctOptionId.isEmpty) return; // synthetic/pending → skip
-    if (_lastAnimatedQuestionId == result.questionId) return; // once per question
+    if (_lastAnimatedQuestionId == result.questionId)
+      return; // once per question
     _lastAnimatedQuestionId = result.questionId;
 
-    final overlay = AnswerFeedbackLottie.show(context, isCorrect: result.isCorrect);
+    final overlay = AnswerFeedbackLottie.show(
+      context,
+      isCorrect: result.isCorrect,
+    );
     Future.delayed(const Duration(milliseconds: 700), overlay.remove);
     if (result.xpEarned > 0) {
-      final xp = XpFloat.show(context, amount: result.xpEarned,
-          from: Offset(MediaQuery.sizeOf(context).width / 2, MediaQuery.sizeOf(context).height * 0.55));
+      final xp = XpFloat.show(
+        context,
+        amount: result.xpEarned,
+        from: Offset(
+          MediaQuery.sizeOf(context).width / 2,
+          MediaQuery.sizeOf(context).height * 0.55,
+        ),
+      );
       Future.delayed(const Duration(milliseconds: 950), xp.remove);
     }
   }
@@ -121,7 +136,9 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
         child: switch (state.phase) {
           QuizPhase.loading => const Center(child: CircularProgressIndicator()),
           QuizPhase.error => _buildError(context, state),
-          QuizPhase.finished => const Center(child: CircularProgressIndicator()),
+          QuizPhase.finished => const Center(
+            child: CircularProgressIndicator(),
+          ),
           _ => _buildQuizBody(context, state),
         },
       ),
@@ -144,13 +161,15 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.wifi_off_rounded, size: 56, color: AppColors.wrongRed),
+            const Icon(
+              Icons.wifi_off_rounded,
+              size: 56,
+              color: AppColors.wrongRed,
+            ),
             const SizedBox(height: 16),
             Text(
               l10n.quizAttemptLoadError,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
+              style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
@@ -158,7 +177,8 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
               state.errorMessage ?? l10n.errRequestFailed,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(height: 24),
@@ -171,11 +191,13 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                 if (notifier.hasFailedCompletion) {
                   unawaited(notifier.retryCompletion());
                 } else {
-                  unawaited(notifier.startSession(
-                    widget.quizId,
-                    categoryId: widget.categoryId,
-                    attemptId: widget.attemptId,
-                  ));
+                  unawaited(
+                    notifier.startSession(
+                      widget.quizId,
+                      categoryId: widget.categoryId,
+                      attemptId: widget.attemptId,
+                    ),
+                  );
                 }
               },
               child: Text(l10n.retry),
@@ -198,8 +220,9 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
     final question = state.currentQuestion!;
     final remaining = state.remainingSeconds;
     final progress = (state.currentIndex + 1) / session.totalQuestions;
-    final retryOption =
-        state.errorMessage != null ? state.selectedOptionId : null;
+    final retryOption = state.errorMessage != null
+        ? state.selectedOptionId
+        : null;
     // Feedback colours come from the server verdict only. A pending verdict
     // (empty correctOptionId, because grading happens on complete) paints no
     // right/wrong on any renderer.
@@ -207,11 +230,12 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
     final correctKeys = lastResult == null || lastResult.correctOptionId.isEmpty
         ? const <String>{}
         : lastResult.correctOptionId
-            .split(',')
-            .map((key) => key.trim())
-            .where((key) => key.isNotEmpty)
-            .toSet();
-    final isWrongAnswer = state.phase == QuizPhase.feedback &&
+              .split(',')
+              .map((key) => key.trim())
+              .where((key) => key.isNotEmpty)
+              .toSet();
+    final isWrongAnswer =
+        state.phase == QuizPhase.feedback &&
         lastResult != null &&
         lastResult.correctOptionId.isNotEmpty &&
         !lastResult.isCorrect;
@@ -255,7 +279,9 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                     Text(
                       '${state.currentIndex + 1} / ${session.totalQuestions}',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.5,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -269,7 +295,10 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
               const SizedBox(width: 8),
               if (state.comboCount > 1)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.comboFire.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
@@ -294,11 +323,17 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
             decoration: BoxDecoration(
               color: AppColors.streakOrange.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.streakOrange.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: AppColors.streakOrange.withValues(alpha: 0.3),
+              ),
             ),
             child: Row(
               children: [
-                const Icon(Icons.wifi_off_rounded, size: 14, color: AppColors.streakOrange),
+                const Icon(
+                  Icons.wifi_off_rounded,
+                  size: 14,
+                  color: AppColors.streakOrange,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -325,7 +360,10 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.brand.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
@@ -340,7 +378,10 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    DifficultyBadge(difficulty: question.difficulty, compact: true),
+                    DifficultyBadge(
+                      difficulty: question.difficulty,
+                      compact: true,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -381,9 +422,12 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                         onPressed: hintView.busy
                             ? null
                             : () => ref
-                                .read(quizControllerProvider.notifier)
-                                .loadHint(),
-                        icon: const Icon(Icons.lightbulb_outline_rounded, size: 16),
+                                  .read(quizControllerProvider.notifier)
+                                  .loadHint(),
+                        icon: const Icon(
+                          Icons.lightbulb_outline_rounded,
+                          size: 16,
+                        ),
                         label: Text(l10n.quizAttemptHint),
                       ),
                       if (hintView.busy) ...[
@@ -445,11 +489,14 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                       .selectAnswer(value),
                   onRetry: () {
                     final attemptId = widget.attemptId;
-                    ref.read(quizControllerProvider.notifier).startSession(
+                    ref
+                        .read(quizControllerProvider.notifier)
+                        .startSession(
                           widget.quizId,
                           // An offline practice id cannot be resumed from the
                           // server; re-read the cached session instead.
-                          attemptId: (attemptId == null ||
+                          attemptId:
+                              (attemptId == null ||
                                   attemptId.startsWith('offline-'))
                               ? null
                               : attemptId,
@@ -458,7 +505,8 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                 ),
 
                 // ── Feedback panel ────────────────────────────────────────
-                if (state.phase == QuizPhase.feedback && state.lastResult != null) ...[
+                if (state.phase == QuizPhase.feedback &&
+                    state.lastResult != null) ...[
                   const SizedBox(height: 8),
                   _buildFeedbackPanel(context, state),
                   const SizedBox(height: 16),
@@ -473,7 +521,9 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
             child: ChunkyButton(
-              label: state.isLastQuestion ? l10n.quizSeeResults : l10n.quizNextQuestion,
+              label: state.isLastQuestion
+                  ? l10n.quizSeeResults
+                  : l10n.quizNextQuestion,
               onPressed: () =>
                   ref.read(quizControllerProvider.notifier).nextQuestion(),
             ),
@@ -483,15 +533,16 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
   }
 
   Widget _buildFeedbackPanel(BuildContext context, QuizState state) {
-
-    final l10n = AppLocalizations.of(context)!;    final result = state.lastResult!;
+    final l10n = AppLocalizations.of(context)!;
+    final result = state.lastResult!;
     final theme = Theme.of(context);
     // The API withholds grading until complete/results — an empty
     // correctOptionId means "saved, verdict pending", never "wrong".
     final isPending = result.correctOptionId.isEmpty;
     final isCorrect = !isPending && result.isCorrect;
-    final verdictColor =
-        isPending ? AppColors.brandShadow : (isCorrect ? AppColors.brandShadow : AppColors.errorShadow);
+    final verdictColor = isPending
+        ? AppColors.brandShadow
+        : (isCorrect ? AppColors.brandShadow : AppColors.errorShadow);
 
     return GlassmorphicCard(
       padding: const EdgeInsets.all(16),
@@ -504,7 +555,11 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
           Row(
             children: [
               Icon(
-                isPending ? Icons.check_circle_rounded : (isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded),
+                isPending
+                    ? Icons.check_circle_rounded
+                    : (isCorrect
+                          ? Icons.check_circle_rounded
+                          : Icons.cancel_rounded),
                 color: verdictColor,
                 size: 22,
               ),
@@ -512,7 +567,9 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
               Text(
                 isPending
                     ? l10n.quizAnswerSubmitted
-                    : (isCorrect ? l10n.quizFeedbackGreatJob : l10n.quizFeedbackNotQuite),
+                    : (isCorrect
+                          ? l10n.quizFeedbackGreatJob
+                          : l10n.quizFeedbackNotQuite),
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: verdictColor,
@@ -521,7 +578,11 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
               ),
               const Spacer(),
               if (result.xpEarned > 0) ...[
-                const Icon(Icons.bolt_rounded, size: 16, color: AppColors.goldShadow),
+                const Icon(
+                  Icons.bolt_rounded,
+                  size: 16,
+                  color: AppColors.goldShadow,
+                ),
                 Text(
                   l10n.commonXpGained(result.xpEarned),
                   style: const TextStyle(
@@ -533,8 +594,11 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                 const SizedBox(width: 8),
               ],
               if (state.comboCount > 1) ...[
-                const Icon(Icons.local_fire_department_rounded,
-                    size: 16, color: AppColors.warningShadow),
+                const Icon(
+                  Icons.local_fire_department_rounded,
+                  size: 16,
+                  color: AppColors.warningShadow,
+                ),
                 Text(
                   l10n.quizAttemptCombo(state.comboCount),
                   style: const TextStyle(
@@ -572,7 +636,7 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
                 );
               },
               icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-              label: const Text('Ask AI Why I Missed This'),
+              label: Text(l10n.quizAskAiWhyMissed),
             ),
           ],
         ],
@@ -581,8 +645,8 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
   }
 
   Future<void> _showExitDialog(BuildContext context) async {
-
-      final l10n = AppLocalizations.of(context)!;    final confirmed = await showDialog<bool>(
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.quizAttemptExitTitle),
@@ -610,10 +674,14 @@ class _QuizAttemptScreenState extends ConsumerState<QuizAttemptScreen> {
       // is best effort: the user has already confirmed the exit.
       await notifier.abandonSession();
       if (!mounted) return;
-      unawaited(ref.read(analyticsProvider).log(
-        AnalyticsEvents.quizAbandon,
-        params: {'quiz_id': widget.quizId},
-      ));
+      unawaited(
+        ref
+            .read(analyticsProvider)
+            .log(
+              AnalyticsEvents.quizAbandon,
+              params: {'quiz_id': widget.quizId},
+            ),
+      );
       context.pop();
     }
   }
@@ -635,12 +703,18 @@ class _LifelineNotice extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.lifelineCyan.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.lifelineCyan.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: AppColors.lifelineCyan.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.lifelineCyan),
+          const Icon(
+            Icons.auto_awesome_rounded,
+            size: 16,
+            color: AppColors.lifelineCyan,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -649,7 +723,9 @@ class _LifelineNotice extends StatelessWidget {
                 fontSize: 13,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                color: isDark
+                    ? AppColors.textPrimaryDark
+                    : AppColors.textPrimaryLight,
               ),
             ),
           ),
