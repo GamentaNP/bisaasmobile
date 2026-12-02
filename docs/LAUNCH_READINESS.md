@@ -118,7 +118,7 @@ deletion-URL work is to be done.
 
 ## Verified facts about the internal test build
 
-- Host suite green: 169 test files, 1,531 declarations (measured 2026-12-02);
+- Host suite green: 170 test files, 1,532 declarations (measured 2026-12-02);
   coverage floor 55% enforced; `flutter analyze` clean.
 - Device tests: 10 declarations in `device_tests/integration_test/device_smoke_test.dart`
   — 9 run by default on an emulator (API 28 and 30) in CI, including the
