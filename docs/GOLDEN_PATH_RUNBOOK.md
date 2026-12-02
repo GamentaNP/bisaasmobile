@@ -4,7 +4,7 @@
 > plugin changes the release artifact, and `integration_test` would put
 > Espresso inside the release AAB. Automation therefore lives in three other
 > places — `test/integration/mobile_journey_e2e_test.dart` (the five-leg
-> journey through the whole client stack), `device_tests/` (8 smoke tests on
+> journey through the whole client stack), `device_tests/` (9 smoke tests + 1 live-API test on
 > an emulator in CI plus the live-API test), and the golden-path checks below
 > are the **human** pass for what none of those can see: real notification
 > delivery, keyboard/IME behaviour, heat and battery, store-account state.
@@ -78,7 +78,7 @@
 - [ ] Notifications inbox loads (WO-8 shipped)
 - [ ] Mark one as read
 
-### 10. Account delete (store submission blocker)
+### 10. Account delete
 - [ ] Settings → Delete Account → confirmation dialog → `DELETE /account` returns 200
 - [ ] User is logged out after deletion
 
@@ -90,7 +90,7 @@
 ## Security checklist (release build)
 - [ ] `certificate_pinning.dart`: `prodPins` populated from `dart_defines/production.json`; the build starts at all (it refuses to otherwise)
 - [ ] `app_security.dart`: freeRASP initialised (logcat: `freeRASP started`)
-- [ ] `encryption.dart`: AES-256 key present in the Keystore
+- [ ] `flutter_secure_storage` only for the PAT (no plain SharedPreferences/files), `sensitive_screen_guard.dart`, `app_lock.dart`, and `app_security.dart` (freeRASP) are wired
 - [ ] No token in SharedPreferences or plain files — only `flutter_secure_storage`
 - [ ] Screen capture blocked on sensitive screens
 

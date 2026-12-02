@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import '../../app/localization/l10n.dart';
+import '../localization/l10n.dart';
 import '../storage/preferences.dart';
 import 'biometric_auth.dart';
 
@@ -14,8 +14,8 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     required BiometricAuth biometrics,
     required bool lockEnabled,
     this.grace = const Duration(seconds: 30),
-  })  : _bio = biometrics,
-        _enabled = lockEnabled;
+  }) : _bio = biometrics,
+       _enabled = lockEnabled;
 
   final BiometricAuth _bio;
   final Duration grace;
@@ -68,7 +68,9 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return;
     }
-    final ok = await _bio.authenticate(reason: reason ?? appL10n().appLockPromptTitle);
+    final ok = await _bio.authenticate(
+      reason: reason ?? appL10n().appLockPromptTitle,
+    );
     _locked = !ok;
     notifyListeners();
   }

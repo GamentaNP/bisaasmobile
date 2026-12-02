@@ -5323,6 +5323,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eiceTargetTimeLabel => 'Target Cutoff Time (HH:MM)';
 
   @override
+  String get eiceTargetTimeInvalid => 'Enter a valid 24-hour time (HH:MM)';
+
+  @override
+  String get homeGreetingFallback => 'Learner';
+
+  @override
+  String get countdownDays => 'DAYS';
+
+  @override
+  String get countdownHours => 'HRS';
+
+  @override
+  String get countdownMinutes => 'MIN';
+
+  @override
+  String get countdownSeconds => 'SEC';
+
+  @override
   String get eiceRequiredQuestionsLabel => 'Required Questions';
 
   @override

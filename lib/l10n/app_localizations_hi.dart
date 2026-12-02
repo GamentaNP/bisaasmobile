@@ -5283,7 +5283,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get eiceTargetExamNameLabel => 'लक्ष्य परीक्षा नाम';
 
   @override
-  String get eiceExamDateLabel => 'परीक्षा तिथि (YYYY-MM-DD)';
+  String get eiceExamDateLabel => 'परीक्षा तिथि (वर्ष-महीना-दिन)';
 
   @override
   String get eiceDailyMinutesLabel => 'दैनिक मिनट';
@@ -5307,10 +5307,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get eiceRoutineWorking => 'कार्यरत पेशेवर';
 
   @override
-  String get eiceJobStartLabel => 'काम शुरू (HH:MM)';
+  String get eiceJobStartLabel => 'काम शुरू (घंटा:मिनट)';
 
   @override
-  String get eiceJobEndLabel => 'काम समाप्त (HH:MM)';
+  String get eiceJobEndLabel => 'काम समाप्त (घंटा:मिनट)';
 
   @override
   String get eicePeakFocusLabel => 'उच्च एकाग्रता समय';
@@ -5334,7 +5334,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get eiceCommitSheetTitle => 'आज का अध्ययन लक्ष्य लॉक करें';
 
   @override
-  String get eiceTargetTimeLabel => 'लक्ष्य समय सीमा (HH:MM)';
+  String get eiceTargetTimeLabel => 'लक्ष्य समय सीमा (घंटा:मिनट)';
+
+  @override
+  String get eiceTargetTimeInvalid => 'मान्य 24-घंटे समय दर्ज करें';
+
+  @override
+  String get homeGreetingFallback => 'विद्यार्थी';
+
+  @override
+  String get countdownDays => 'दिन';
+
+  @override
+  String get countdownHours => 'घंटे';
+
+  @override
+  String get countdownMinutes => 'मिनट';
+
+  @override
+  String get countdownSeconds => 'सेकंड';
 
   @override
   String get eiceRequiredQuestionsLabel => 'आवश्यक प्रश्न';

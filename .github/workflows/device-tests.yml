@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 28 is the app's `minSdk` — the floor the founder's QA phone runs,
+        # 28 is the founder's QA phone (the app's minSdk is 26),
         # and the release most likely to break: notification channels,
         # scoped storage and the runtime-permission flow all changed
         # around it. 30 is the "modern but not bleeding edge" case.

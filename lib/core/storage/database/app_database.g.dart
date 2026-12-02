@@ -2032,6 +2032,17 @@ class $SyncQueueTable extends SyncQueue
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<int> accountId = GeneratedColumn<int>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _attemptsMeta = const VerificationMeta(
     'attempts',
   );
@@ -2076,6 +2087,7 @@ class $SyncQueueTable extends SyncQueue
     payload,
     idempotencyKey,
     tenantId,
+    accountId,
     attempts,
     createdAt,
     nextAttemptAt,
@@ -2128,6 +2140,12 @@ class $SyncQueueTable extends SyncQueue
       context.handle(
         _tenantIdMeta,
         tenantId.isAcceptableOrUnknown(data['tenant_id']!, _tenantIdMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
       );
     }
     if (data.containsKey('attempts')) {
@@ -2184,6 +2202,10 @@ class $SyncQueueTable extends SyncQueue
         DriftSqlType.int,
         data['${effectivePrefix}tenant_id'],
       ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}account_id'],
+      ),
       attempts: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}attempts'],
@@ -2216,6 +2238,11 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
   /// replayed after the user switches organizations — the credential's tenant
   /// assertion would silently land the write in the wrong workspace.
   final int? tenantId;
+
+  /// Account that minted the row. A queue survives sign-out, so without this
+  /// the next account on the device could replay the previous account's write.
+  /// Rows written before v6 carry no account and are dropped at drain.
+  final int? accountId;
   final int attempts;
   final DateTime createdAt;
   final DateTime? nextAttemptAt;
@@ -2226,6 +2253,7 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
     this.payload,
     this.idempotencyKey,
     this.tenantId,
+    this.accountId,
     required this.attempts,
     required this.createdAt,
     this.nextAttemptAt,
@@ -2244,6 +2272,9 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
     }
     if (!nullToAbsent || tenantId != null) {
       map['tenant_id'] = Variable<int>(tenantId);
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<int>(accountId);
     }
     map['attempts'] = Variable<int>(attempts);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -2267,6 +2298,9 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
       tenantId: tenantId == null && nullToAbsent
           ? const Value.absent()
           : Value(tenantId),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
       attempts: Value(attempts),
       createdAt: Value(createdAt),
       nextAttemptAt: nextAttemptAt == null && nullToAbsent
@@ -2287,6 +2321,7 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
       payload: serializer.fromJson<String?>(json['payload']),
       idempotencyKey: serializer.fromJson<String?>(json['idempotencyKey']),
       tenantId: serializer.fromJson<int?>(json['tenantId']),
+      accountId: serializer.fromJson<int?>(json['accountId']),
       attempts: serializer.fromJson<int>(json['attempts']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
@@ -2302,6 +2337,7 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
       'payload': serializer.toJson<String?>(payload),
       'idempotencyKey': serializer.toJson<String?>(idempotencyKey),
       'tenantId': serializer.toJson<int?>(tenantId),
+      'accountId': serializer.toJson<int?>(accountId),
       'attempts': serializer.toJson<int>(attempts),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
@@ -2315,6 +2351,7 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
     Value<String?> payload = const Value.absent(),
     Value<String?> idempotencyKey = const Value.absent(),
     Value<int?> tenantId = const Value.absent(),
+    Value<int?> accountId = const Value.absent(),
     int? attempts,
     DateTime? createdAt,
     Value<DateTime?> nextAttemptAt = const Value.absent(),
@@ -2327,6 +2364,7 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
         ? idempotencyKey.value
         : this.idempotencyKey,
     tenantId: tenantId.present ? tenantId.value : this.tenantId,
+    accountId: accountId.present ? accountId.value : this.accountId,
     attempts: attempts ?? this.attempts,
     createdAt: createdAt ?? this.createdAt,
     nextAttemptAt: nextAttemptAt.present
@@ -2343,6 +2381,7 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
           ? data.idempotencyKey.value
           : this.idempotencyKey,
       tenantId: data.tenantId.present ? data.tenantId.value : this.tenantId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       nextAttemptAt: data.nextAttemptAt.present
@@ -2360,6 +2399,7 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
           ..write('payload: $payload, ')
           ..write('idempotencyKey: $idempotencyKey, ')
           ..write('tenantId: $tenantId, ')
+          ..write('accountId: $accountId, ')
           ..write('attempts: $attempts, ')
           ..write('createdAt: $createdAt, ')
           ..write('nextAttemptAt: $nextAttemptAt')
@@ -2375,6 +2415,7 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
     payload,
     idempotencyKey,
     tenantId,
+    accountId,
     attempts,
     createdAt,
     nextAttemptAt,
@@ -2389,6 +2430,7 @@ class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
           other.payload == this.payload &&
           other.idempotencyKey == this.idempotencyKey &&
           other.tenantId == this.tenantId &&
+          other.accountId == this.accountId &&
           other.attempts == this.attempts &&
           other.createdAt == this.createdAt &&
           other.nextAttemptAt == this.nextAttemptAt);
@@ -2401,6 +2443,7 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
   final Value<String?> payload;
   final Value<String?> idempotencyKey;
   final Value<int?> tenantId;
+  final Value<int?> accountId;
   final Value<int> attempts;
   final Value<DateTime> createdAt;
   final Value<DateTime?> nextAttemptAt;
@@ -2411,6 +2454,7 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
     this.payload = const Value.absent(),
     this.idempotencyKey = const Value.absent(),
     this.tenantId = const Value.absent(),
+    this.accountId = const Value.absent(),
     this.attempts = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
@@ -2422,6 +2466,7 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
     this.payload = const Value.absent(),
     this.idempotencyKey = const Value.absent(),
     this.tenantId = const Value.absent(),
+    this.accountId = const Value.absent(),
     this.attempts = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
@@ -2433,6 +2478,7 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
     Expression<String>? payload,
     Expression<String>? idempotencyKey,
     Expression<int>? tenantId,
+    Expression<int>? accountId,
     Expression<int>? attempts,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? nextAttemptAt,
@@ -2444,6 +2490,7 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
       if (payload != null) 'payload': payload,
       if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
       if (tenantId != null) 'tenant_id': tenantId,
+      if (accountId != null) 'account_id': accountId,
       if (attempts != null) 'attempts': attempts,
       if (createdAt != null) 'created_at': createdAt,
       if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
@@ -2457,6 +2504,7 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
     Value<String?>? payload,
     Value<String?>? idempotencyKey,
     Value<int?>? tenantId,
+    Value<int?>? accountId,
     Value<int>? attempts,
     Value<DateTime>? createdAt,
     Value<DateTime?>? nextAttemptAt,
@@ -2468,6 +2516,7 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
       payload: payload ?? this.payload,
       idempotencyKey: idempotencyKey ?? this.idempotencyKey,
       tenantId: tenantId ?? this.tenantId,
+      accountId: accountId ?? this.accountId,
       attempts: attempts ?? this.attempts,
       createdAt: createdAt ?? this.createdAt,
       nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
@@ -2495,6 +2544,9 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
     if (tenantId.present) {
       map['tenant_id'] = Variable<int>(tenantId.value);
     }
+    if (accountId.present) {
+      map['account_id'] = Variable<int>(accountId.value);
+    }
     if (attempts.present) {
       map['attempts'] = Variable<int>(attempts.value);
     }
@@ -2516,6 +2568,7 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
           ..write('payload: $payload, ')
           ..write('idempotencyKey: $idempotencyKey, ')
           ..write('tenantId: $tenantId, ')
+          ..write('accountId: $accountId, ')
           ..write('attempts: $attempts, ')
           ..write('createdAt: $createdAt, ')
           ..write('nextAttemptAt: $nextAttemptAt')
@@ -5633,6 +5686,7 @@ typedef $$SyncQueueTableCreateCompanionBuilder = SyncQueueCompanion Function({
   Value<String?> payload,
   Value<String?> idempotencyKey,
   Value<int?> tenantId,
+  Value<int?> accountId,
   Value<int> attempts,
   Value<DateTime> createdAt,
   Value<DateTime?> nextAttemptAt,
@@ -5644,6 +5698,7 @@ typedef $$SyncQueueTableUpdateCompanionBuilder = SyncQueueCompanion Function({
   Value<String?> payload,
   Value<String?> idempotencyKey,
   Value<int?> tenantId,
+  Value<int?> accountId,
   Value<int> attempts,
   Value<DateTime> createdAt,
   Value<DateTime?> nextAttemptAt,
@@ -5685,6 +5740,11 @@ class $$SyncQueueTableFilterComposer
 
   ColumnFilters<int> get tenantId => $composableBuilder(
     column: $table.tenantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get accountId => $composableBuilder(
+    column: $table.accountId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5743,6 +5803,11 @@ class $$SyncQueueTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get attempts => $composableBuilder(
     column: $table.attempts,
     builder: (column) => ColumnOrderings(column),
@@ -5787,6 +5852,9 @@ class $$SyncQueueTableAnnotationComposer
 
   GeneratedColumn<int> get tenantId =>
       $composableBuilder(column: $table.tenantId, builder: (column) => column);
+
+  GeneratedColumn<int> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
 
   GeneratedColumn<int> get attempts =>
       $composableBuilder(column: $table.attempts, builder: (column) => column);
@@ -5837,6 +5905,7 @@ class $$SyncQueueTableTableManager
                 Value<String?> payload = const Value.absent(),
                 Value<String?> idempotencyKey = const Value.absent(),
                 Value<int?> tenantId = const Value.absent(),
+                Value<int?> accountId = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
@@ -5847,6 +5916,7 @@ class $$SyncQueueTableTableManager
                 payload: payload,
                 idempotencyKey: idempotencyKey,
                 tenantId: tenantId,
+                accountId: accountId,
                 attempts: attempts,
                 createdAt: createdAt,
                 nextAttemptAt: nextAttemptAt,
@@ -5859,6 +5929,7 @@ class $$SyncQueueTableTableManager
                 Value<String?> payload = const Value.absent(),
                 Value<String?> idempotencyKey = const Value.absent(),
                 Value<int?> tenantId = const Value.absent(),
+                Value<int?> accountId = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
@@ -5869,6 +5940,7 @@ class $$SyncQueueTableTableManager
                 payload: payload,
                 idempotencyKey: idempotencyKey,
                 tenantId: tenantId,
+                accountId: accountId,
                 attempts: attempts,
                 createdAt: createdAt,
                 nextAttemptAt: nextAttemptAt,

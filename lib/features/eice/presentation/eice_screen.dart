@@ -25,6 +25,26 @@ import 'widgets/study_plan_calendar.dart';
 // this name, and the repository provider watches the same instance.
 export '../data/providers/eice_providers.dart' show eiceRemoteProvider;
 
+/// A 24-hour `HH:MM` the server will accept.
+///
+/// Kept pure so the commitment sheet and its unit test share one rule; the
+/// previous implementation accepted `99:99` and silently replaced invalid
+/// input with `21:30`.
+bool isValidTargetTime(String raw) {
+  final parts = raw.split(':');
+  if (parts.length != 2 || parts[0].length != 2 || parts[1].length != 2) {
+    return false;
+  }
+  final hour = int.tryParse(parts[0]);
+  final minute = int.tryParse(parts[1]);
+  return hour != null &&
+      hour >= 0 &&
+      hour <= 23 &&
+      minute != null &&
+      minute >= 0 &&
+      minute <= 59;
+}
+
 /// Prefer the server's own message — it is written for users ("No active
 /// target exam found."), whereas `ApiException.toString()` is not.
 ///
@@ -491,8 +511,7 @@ class StudyPlanCard extends StatefulWidget {
   })?
   onUpsertCommitment;
   final ValueChanged<Map<String, dynamic>>? onEditExam;
-  final Future<void> Function(int examId, {String? idempotencyKey})?
-  onDeleteExam;
+  final Future<void> Function(int examId)? onDeleteExam;
   final VoidCallback? onReloadAll;
 
   @override
@@ -780,10 +799,7 @@ class _StudyPlanCardState extends State<StudyPlanCard> {
     if (confirmed != true || !mounted) return;
     setState(() => busyAction = true);
     try {
-      await del(
-        examId,
-        idempotencyKey: 'eice-del-$examId-${_uuid.v4()}',
-      );
+      await del(examId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.eiceGoalDeletedSnack)),
@@ -1285,11 +1301,7 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
     try {
       final existingId = (widget.existingGoal?['id'] as num?)?.toInt();
       if (existingId != null) {
-        await widget.repo.updateExam(
-          existingId,
-          payload,
-          idempotencyKey: 'update-exam-$existingId-${_uuid.v4()}',
-        );
+        await widget.repo.updateExam(existingId, payload);
       } else {
         await widget.repo.createExam(
           payload,
@@ -1560,6 +1572,7 @@ class _CommitmentSheetState extends State<_CommitmentSheet> {
   late final TextEditingController _timeCtrl;
   late final TextEditingController _questionsCtrl;
   late final TextEditingController _minutesCtrl;
+  String? _timeError;
 
   @override
   void initState() {
@@ -1594,8 +1607,13 @@ class _CommitmentSheetState extends State<_CommitmentSheet> {
           const SizedBox(height: 12),
           TextField(
             controller: _timeCtrl,
+            keyboardType: TextInputType.datetime,
+            onChanged: (_) {
+              if (_timeError != null) setState(() => _timeError = null);
+            },
             decoration: InputDecoration(
               labelText: l10n.eiceTargetTimeLabel,
+              errorText: _timeError,
               border: const OutlineInputBorder(),
               isDense: true,
             ),
@@ -1640,9 +1658,10 @@ class _CommitmentSheetState extends State<_CommitmentSheet> {
               FilledButton(
                 onPressed: () {
                   final rawTime = _timeCtrl.text.trim();
-                  final validTime = RegExp(r'^\d{2}:\d{2}$').hasMatch(rawTime)
-                      ? rawTime
-                      : '21:30';
+                  if (!isValidTargetTime(rawTime)) {
+                    setState(() => _timeError = l10n.eiceTargetTimeInvalid);
+                    return;
+                  }
                   final qs =
                       (int.tryParse(_questionsCtrl.text) ??
                               widget.initialQuestions)
@@ -1651,7 +1670,7 @@ class _CommitmentSheetState extends State<_CommitmentSheet> {
                       (int.tryParse(_minutesCtrl.text) ?? widget.initialMinutes)
                           .clamp(10, 720);
                   Navigator.of(context)
-                      .pop((time: validTime, questions: qs, minutes: mins));
+                      .pop((time: rawTime, questions: qs, minutes: mins));
                 },
                 child: Text(l10n.commonSave),
               ),

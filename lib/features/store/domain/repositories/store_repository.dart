@@ -1,4 +1,4 @@
-import 'package:bisaasmobile/core/network/pagination.dart';
+import 'package:bisaasmobile/shared/domain/page.dart';
 
 import '../entities/store.dart';
 
@@ -11,7 +11,10 @@ abstract class StoreRepository {
   Future<Page<StoreAsset>> getAssets({String? cursor, int perPage});
 
   Future<StoreAsset?> getAsset(String slug);
-  Future<StorePurchaseResult> purchaseAsset(String slug, {String? idempotencyKey});
+  Future<StorePurchaseResult> purchaseAsset(
+    String slug, {
+    String? idempotencyKey,
+  });
   Future<Wardrobe> getWardrobe();
   Future<bool> equip(String slot, String assetId, {String? idempotencyKey});
 

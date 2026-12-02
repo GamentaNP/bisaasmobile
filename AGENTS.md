@@ -76,10 +76,11 @@ writing on 2026-12-02: `CalculatorRepositoryImpl` is the one producer
 (`test/core/storage/unwired_tables_test.dart` pins the count), enqueuing one
 snapshot per calculation into `core/sync/`; `SyncManager` drains it to
 `PUT /api/v1/calculation-snapshots`. This reversal covers calculator snapshots
-only — do not use it to queue quiz answers. Every row captures the selected
-tenant at enqueue (`TenantStore.read()`); a row with no tenant, or one minted
-under another tenant, is dropped at drain rather than replayed under the
-current credential.
+only — do not use it to queue quiz answers. Every row captures the account
+and the selected tenant at enqueue (`TenantStore.read()`). The drain drops a
+row minted by another account or under another tenant. A null tenant is
+legitimate (the user had not chosen a workspace) and replays only for the same
+account.
 
 ## Local backend reference
 
@@ -130,7 +131,14 @@ lib/
 Rules:
 - `features/` never import each other directly — communicate via Riverpod providers or router.
 - `domain/` entities are pure Dart (no Flutter).
-- `data/` owns DTO + Dio + Drift; `presentation/` owns screens/widgets/providers.
+- `data/` owns DTO + Dio + Drift, and may own the DI providers that construct them; `presentation/` owns screens, widgets and read-model providers. Cross-feature seams live only in `lib/app/feature_bridges.dart`.
+
+## Formatting
+
+`dart format` is applied to every file a change touches, but the repository as
+a whole is not globally formatted and CI does not gate on it: a repo-wide
+reformat would rewrite hundreds of untouched files and bury the history. Do
+not mix a global `dart format` into a feature change.
 
 ## AI-agent hygiene
 
@@ -138,7 +146,7 @@ Rules:
 - Before adding a calculation, confirm the backend is source of truth — do not duplicate calculator math on-device except for offline preview (and then reconcile with server on sync).
 - Every network call honors `X-Request-Id` logging, `X-RateLimit-*` backoff, and `Retry-After` on 429.
 - No `env()`-style secrets in committed code; flavor config lives in `lib/app/config/env.dart` + `--dart-define`.
-- **Do not add a hardcoded user-facing string.** The app is fully translated into English, Nepali and Hindi — **1,360 messages in each locale** — and a string that is not in `lib/l10n/app_*.arb` reaches a Nepali reader in English. Add the key to `tool/generate_arb.py` (English, Nepali and Hindi on one line each, with the placeholder names), run `python tool/generate_arb.py && flutter gen-l10n`, and read it through `AppLocalizations.of(context)!` — or `appL10n()` outside a widget. `test/app/localization_coverage_test.dart` asserts that the whole app has no hardcoded user-facing string. `docs/localization.md` is the single source for the pipeline and the current counts.
+- **Do not add a hardcoded user-facing string.** The app is fully translated into English, Nepali and Hindi — **1,536 messages in each locale** — and a string that is not in `lib/l10n/app_*.arb` reaches a Nepali reader in English. Add the key to `tool/generate_arb.py` (English, Nepali and Hindi on one line each, with the placeholder names), run `python tool/generate_arb.py && flutter gen-l10n`, and read it through `AppLocalizations.of(context)!` — or `appL10n()` outside a widget. `test/app/localization_coverage_test.dart` asserts that the whole app has no hardcoded user-facing string. `docs/localization.md` is the single source for the pipeline and the current counts.
 
 ## Runbook
 
@@ -161,9 +169,9 @@ pins are both present. Both fail **closed**, and both are checked in CI
 
 | Define | Source | Required for |
 |---|---|---|
-| `CERT_PIN_1` (+ `CERT_PIN_2` backup) | `dart_defines/production.json` | A production build (`ENV=prod`). A production build with no usable pin is refused **twice**: the Gradle script fails the build (so CI catches it), and the runtime refuses to start (so a device cannot run an unpinned release). `lib/core/network/certificate_pinning.dart`, `android/app/build.gradle.kts`. Staging deliberately uses standard validation instead — the pins defend the production host. |
+| `CERT_PIN_1` (+ `CERT_PIN_2` backup) | `dart_defines/production.json` | Every **release** build, regardless of `ENV` or API host. A release with no usable pin is refused **twice**: the Gradle script fails the build (so CI catches it), and the runtime refuses to start (so a device cannot run an unpinned release). `lib/core/network/certificate_pinning.dart`, `android/app/build.gradle.kts`. A debug/staging build without pins uses standard validation. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_SERVER_CLIENT_ID` | `--dart-define` | Google sign-in. Without the *server* client id the SDK issues no `id_token` and the server answers `AUTH_SOCIAL_FAILED`. |
-| `APPLE_CLIENT_ID` / `APPLE_REDIRECT_URI` | `--dart-define` | Apple sign-in. **Deliberately empty in `dart_defines/production.json`** — Apple ships disabled until an Apple Developer account and devices exist. An empty `APPLE_CLIENT_ID` hides the button, and the server also refuses `POST /api/v1/auth/social/apple` with `AUTH_SOCIAL_DISABLED` until its own client id is saved. Enable later by setting the bundle id (`com.beardbishwo.lovemcq`) in both places; the redirect URI is only needed for a web Sign in with Apple flow. On iOS the **"Sign in with Apple" capability** must also be enabled on the App ID, and `ios/Runner/Runner.entitlements` must stay wired via `CODE_SIGN_ENTITLEMENTS`. |
+| `APPLE_CLIENT_ID` / `APPLE_REDIRECT_URI` | `--dart-define` | Apple sign-in. **Deliberately empty in `dart_defines/production.json`** — Apple ships disabled until an Apple Developer account and devices exist. An empty `APPLE_CLIENT_ID` hides the button, and the server also refuses `POST /api/v1/auth/social/apple` with `AUTH_SOCIAL_DISABLED` until its own client id is saved. Enable later by setting the bundle id (`com.beardbishwo.lovemcq`) in both places; web **and Android** use the web flow and therefore also require an owned `APPLE_REDIRECT_URI` before the button appears. On iOS the **"Sign in with Apple" capability** must also be enabled on the App ID, and `ios/Runner/Runner.entitlements` must stay wired via `CODE_SIGN_ENTITLEMENTS`. |
 | `ENV` | `--dart-define=ENV=prod` | Selects the flavor. The dev certificate shim is compiled out of any non-debug build, and a production host is never in the permissive host set. |
 
 Social buttons whose provider is not configured are **hidden**, not shown

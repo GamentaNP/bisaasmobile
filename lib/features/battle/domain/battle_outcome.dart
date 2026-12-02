@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 /// One player's authoritative line in `GET /quiz/battles/{id}/results`.
 @immutable
@@ -86,8 +86,7 @@ class BattleOutcome {
       return BattleOutcome(result: 'pending', userId: currentUserId);
     }
     final b = {
-      for (final entry in rawSource.entries)
-        entry.key.toString(): entry.value,
+      for (final entry in rawSource.entries) entry.key.toString(): entry.value,
     };
 
     int? intOf(Object? v) {
@@ -136,7 +135,9 @@ class BattleOutcome {
 
     final me = mapOf(b['me']);
     final meUid = stringOf(me['uid'] ?? me['id']);
-    int? findIndex(bool Function(Map<String, dynamic>, BattleOutcomePlayer) match) {
+    int? findIndex(
+      bool Function(Map<String, dynamic>, BattleOutcomePlayer) match,
+    ) {
       for (var i = 0; i < list.length; i++) {
         if (match(list[i], parsed[i])) return i;
       }
@@ -168,7 +169,8 @@ class BattleOutcome {
         : intOf(winnerRaw);
 
     final status = stringOf(b['status']);
-    final resolved = BattleOutcomeStatus.isTerminal(status) ||
+    final resolved =
+        BattleOutcomeStatus.isTerminal(status) ||
         b['completed'] == true ||
         stringOf(b['legacy_status']).toLowerCase() == 'completed' ||
         winnerId != null ||
@@ -184,8 +186,11 @@ class BattleOutcome {
       final myServerId = myIndex == null
           ? null
           : intOf(list[myIndex]['id'] ?? list[myIndex]['user_id']);
-      final won = (currentUserId != null && winnerId == currentUserId) ||
-          (currentUid != null && winnerUid.isNotEmpty && currentUid == winnerUid) ||
+      final won =
+          (currentUserId != null && winnerId == currentUserId) ||
+          (currentUid != null &&
+              winnerUid.isNotEmpty &&
+              currentUid == winnerUid) ||
           (mine != null && winnerUid.isNotEmpty && mine.uid == winnerUid) ||
           (myServerId != null && winnerId == myServerId);
       result = won ? 'win' : 'loss';
@@ -205,7 +210,8 @@ class BattleOutcome {
           score: parsed[i].score,
           team: parsed[i].team,
           isMe: i == myIndex,
-          isWinner: (winnerId != null &&
+          isWinner:
+              (winnerId != null &&
                   intOf(list[i]['id'] ?? list[i]['user_id']) == winnerId) ||
               (winnerUid.isNotEmpty && parsed[i].uid == winnerUid),
         ),

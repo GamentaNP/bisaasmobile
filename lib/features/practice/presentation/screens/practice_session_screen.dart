@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:bisaasmobile/app/providers.dart';
-import 'package:bisaasmobile/features/quiz/data/datasources/quiz_remote_data_source.dart';
+import 'package:bisaasmobile/app/feature_bridges.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/contextual_doubt_sheet.dart';
@@ -13,17 +12,16 @@ import '../controllers/practice_controller.dart';
 import '../practice_session_args.dart';
 import '../../../../l10n/app_localizations.dart';
 
-/// Explanations for a graded drill, read through the quiz data layer because
-/// this is the same results payload the review screen uses. A missing
+/// Explanations for a graded drill, read through the app-level quiz seam
+/// because this is the same results payload the review screen uses. A missing
 /// explanation is filtered out — never replaced with placeholder prose.
 final _practiceExplanationsProvider =
     FutureProvider.family<
       List<({String question, String explanation})>,
       String
     >((ref, attemptId) async {
-      final rows = await QuizRemoteDataSource(ref.read(dioProvider))
-          .getAttemptReviewEntries(attemptId);
-      return rows
+      final review = await ref.watch(attemptReviewProvider(attemptId).future);
+      return review.entries
           .where(
             (row) =>
                 row.explanation != null && row.explanation!.trim().isNotEmpty,

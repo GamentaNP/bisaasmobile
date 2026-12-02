@@ -73,15 +73,11 @@ class EiceRepositoryImpl implements EiceRepository {
   @override
   Future<EicePayload?> updateExam(
     int examId,
-    Map<String, dynamic> payload, {
-    String? idempotencyKey,
-  }) async => _payload(
-    await _remote.updateExam(examId, payload, idempotencyKey: idempotencyKey),
-  );
+    Map<String, dynamic> payload,
+  ) async => _payload(await _remote.updateExam(examId, payload));
 
   @override
-  Future<void> deleteExam(int examId, {String? idempotencyKey}) =>
-      _remote.deleteExam(examId, idempotencyKey: idempotencyKey);
+  Future<void> deleteExam(int examId) => _remote.deleteExam(examId);
 
   @override
   Future<EicePayload?> upsertCommitment(

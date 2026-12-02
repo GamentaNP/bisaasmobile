@@ -11,8 +11,7 @@ library;
 /// therefore nullable and the UI must not substitute anything for it.
 import '../../../../l10n/app_localizations.dart';
 
-
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 @immutable
 class Numerical {

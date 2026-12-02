@@ -1,5 +1,11 @@
 # Release checklist — LoveMCQ mobile
 
+> **Historical store sections — voided.** The 2026-09-11 PERMANENT directive
+> makes the client an internal development/test artifact; there is no store
+> publication. The automated build/test checks below are current. Play Console,
+> TestFlight, Data Safety, ASO and submission steps are historical and must not
+> be executed. See `docs/README.md` and `docs/LAUNCH_READINESS.md`.
+
 Everything that has to be true before the app can be published on Google
 Play or the App Store, split into **what the code already guarantees** and
 **what only the founder can supply**.

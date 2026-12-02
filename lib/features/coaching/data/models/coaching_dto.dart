@@ -1,12 +1,12 @@
-
-
 import 'package:bisaasmobile/shared/utils/wire_coercion.dart';
+
 import '../../domain/entities/coaching.dart';
-import '../../../tutor/domain/entities/tutor.dart';
+import '../../../../shared/domain/learning_read_models.dart';
 
 List<String> _asStringList(Object? v) {
   if (v == null) return [];
-  if (v is List) return v.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
+  if (v is List)
+    return v.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
   return [];
 }
 
@@ -26,15 +26,27 @@ class ReadinessDto {
     final src = j['readiness'] is Map<String, dynamic>
         ? j['readiness'] as Map<String, dynamic>
         : j['data'] is Map<String, dynamic>
-            ? j['data'] as Map<String, dynamic>
-            : j;
+        ? j['data'] as Map<String, dynamic>
+        : j;
     return ReadinessDto(
       goalId: goalId,
-      score: wireDouble(src['score'] ?? src['readiness_score'] ?? src['readiness'] ?? src['percentage']),
+      score: wireDouble(
+        src['score'] ??
+            src['readiness_score'] ??
+            src['readiness'] ??
+            src['percentage'],
+      ),
       level: src['level'] as String? ?? src['readiness_level'] as String?,
-      breakdown: (src['breakdown'] as Map<String, dynamic>?) ?? (src['details'] as Map<String, dynamic>?) ?? {},
-      missingTopics: _asStringList(src['missing_topics'] ?? src['weak_topics'] ?? src['gaps']),
-      nextSteps: _asStringList(src['next_steps'] ?? src['recommendations'] ?? src['actions']),
+      breakdown:
+          (src['breakdown'] as Map<String, dynamic>?) ??
+          (src['details'] as Map<String, dynamic>?) ??
+          {},
+      missingTopics: _asStringList(
+        src['missing_topics'] ?? src['weak_topics'] ?? src['gaps'],
+      ),
+      nextSteps: _asStringList(
+        src['next_steps'] ?? src['recommendations'] ?? src['actions'],
+      ),
       updatedAt: wireDate(src['updated_at'] ?? src['created_at']),
     );
   }
@@ -48,14 +60,14 @@ class ReadinessDto {
   final DateTime? updatedAt;
 
   Readiness toDomain() => Readiness(
-        goalId: goalId,
-        score: score,
-        level: level,
-        breakdown: breakdown,
-        missingTopics: missingTopics,
-        nextSteps: nextSteps,
-        updatedAt: updatedAt,
-      );
+    goalId: goalId,
+    score: score,
+    level: level,
+    breakdown: breakdown,
+    missingTopics: missingTopics,
+    nextSteps: nextSteps,
+    updatedAt: updatedAt,
+  );
 }
 
 class CoachingTrackDto {
@@ -67,18 +79,19 @@ class CoachingTrackDto {
   });
 
   factory CoachingTrackDto.fromJson(Map<String, dynamic> j) => CoachingTrackDto(
-        id: (j['id'] ?? j['slug'] ?? '').toString(),
-        slug: (j['slug'] ?? '').toString(),
-        name: (j['name'] ?? j['title'] ?? '').toString(),
-        description: j['description'] as String?,
-      );
+    id: (j['id'] ?? j['slug'] ?? '').toString(),
+    slug: (j['slug'] ?? '').toString(),
+    name: (j['name'] ?? j['title'] ?? '').toString(),
+    description: j['description'] as String?,
+  );
 
   final String id;
   final String slug;
   final String name;
   final String? description;
 
-  CoachingTrack toDomain() => CoachingTrack(id: id, slug: slug, name: name, description: description);
+  CoachingTrack toDomain() =>
+      CoachingTrack(id: id, slug: slug, name: name, description: description);
 }
 
 class CoachingTodayDto {
@@ -92,14 +105,20 @@ class CoachingTodayDto {
   });
 
   factory CoachingTodayDto.fromJson(Map<String, dynamic> j) {
-    final src = j['today'] is Map<String, dynamic> ? j['today'] as Map<String, dynamic> : j;
-    final tasks = _asStringList(src['tasks'] ?? src['items'] ?? src['plan'] ?? src['activities']);
+    final src = j['today'] is Map<String, dynamic>
+        ? j['today'] as Map<String, dynamic>
+        : j;
+    final tasks = _asStringList(
+      src['tasks'] ?? src['items'] ?? src['plan'] ?? src['activities'],
+    );
     return CoachingTodayDto(
       date: wireDate(src['date'] ?? src['due_at']) ?? DateTime.now(),
       title: (src['title'] ?? src['name']) as String?,
       tasks: tasks,
       completedCount: wireInt(src['completed_count'] ?? src['completed']) ?? 0,
-      totalCount: wireInt(src['total_count'] ?? src['total'] ?? tasks.length) ?? tasks.length,
+      totalCount:
+          wireInt(src['total_count'] ?? src['total'] ?? tasks.length) ??
+          tasks.length,
       summary: src['summary'] as String?,
     );
   }
@@ -112,13 +131,13 @@ class CoachingTodayDto {
   final String? summary;
 
   CoachingToday toDomain() => CoachingToday(
-        date: date,
-        title: title,
-        tasks: tasks,
-        completedCount: completedCount,
-        totalCount: totalCount,
-        summary: summary,
-      );
+    date: date,
+    title: title,
+    tasks: tasks,
+    completedCount: completedCount,
+    totalCount: totalCount,
+    summary: summary,
+  );
 }
 
 // Re-export helpers for coaching's aggregated use

@@ -32,7 +32,8 @@ class ResetPasswordScreen extends ConsumerStatefulWidget {
   final String? email;
 
   @override
-  ConsumerState<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+  ConsumerState<ResetPasswordScreen> createState() =>
+      _ResetPasswordScreenState();
 }
 
 class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
@@ -45,6 +46,22 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   bool _loading = false;
   String? _errorMessage;
   Map<String, String> _serverFieldErrors = const {};
+
+  String? _passwordMessage(
+    AppLocalizations l10n,
+    PasswordValidationFailure? failure,
+  ) {
+    return switch (failure) {
+      null => null,
+      PasswordValidationFailure.required => l10n.authPasswordRequired,
+      PasswordValidationFailure.tooShort => l10n.authPasswordTooShort(
+        PasswordPolicy.minLength,
+      ),
+      PasswordValidationFailure.confirmationRequired =>
+        l10n.authPasswordConfirmRequired,
+      PasswordValidationFailure.mismatch => l10n.authPasswordMismatch,
+    };
+  }
 
   @override
   void dispose() {
@@ -60,7 +77,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     final token = widget.token;
     final email = widget.email;
     if (token == null || token.isEmpty || email == null || email.isEmpty) {
-      setState(() => _errorMessage = 'This reset link is incomplete. Request a new one.');
+      setState(
+        () =>
+            _errorMessage = 'This reset link is incomplete. Request a new one.',
+      );
       return;
     }
 
@@ -71,7 +91,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     });
 
     try {
-      await ref.read(authControllerProvider.notifier).resetPassword(
+      await ref
+          .read(authControllerProvider.notifier)
+          .resetPassword(
             token: token,
             email: email,
             password: _password.text,
@@ -100,7 +122,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final hasCredentials = (widget.token?.isNotEmpty ?? false) &&
+    final hasCredentials =
+        (widget.token?.isNotEmpty ?? false) &&
         (widget.email?.isNotEmpty ?? false);
 
     return Scaffold(
@@ -123,13 +146,19 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                       gradient: AppColors.brandGradient,
                       borderRadius: BorderRadius.circular(22),
                     ),
-                    child: const Icon(Icons.lock_reset_rounded, size: 40, color: Colors.white),
+                    child: const Icon(
+                      Icons.lock_reset_rounded,
+                      size: 40,
+                      color: Colors.white,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   Text(
                     l10n.authResetTitle,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -167,12 +196,21 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                         errorText: _serverFieldErrors['password'],
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
-                          tooltip: _obscure ? l10n.a11yShowPassword : l10n.a11yHidePassword,
+                          icon: Icon(
+                            _obscure
+                                ? Icons.visibility_rounded
+                                : Icons.visibility_off_rounded,
+                          ),
+                          tooltip: _obscure
+                              ? l10n.a11yShowPassword
+                              : l10n.a11yHidePassword,
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
-                      validator: (v) => PasswordPolicy.validate(l10n, v ?? ''),
+                      validator: (v) => _passwordMessage(
+                        l10n,
+                        PasswordPolicy.validate(v ?? ''),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -188,28 +226,37 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                         errorText: _serverFieldErrors['password_confirmation'],
                         prefixIcon: Icon(Icons.lock_reset_rounded),
                       ),
-                      validator: (v) => PasswordPolicy.validateConfirmation(
+                      validator: (v) => _passwordMessage(
                         l10n,
-                        _password.text,
-                        v ?? '',
+                        PasswordPolicy.validateConfirmation(
+                          _password.text,
+                          v ?? '',
+                        ),
                       ),
                     ),
                     if (_errorMessage != null) ...[
                       const SizedBox(height: 16),
                       Text(
                         _errorMessage!,
-                        style: const TextStyle(color: AppColors.wrongRed, fontSize: 13),
+                        style: const TextStyle(
+                          color: AppColors.wrongRed,
+                          fontSize: 13,
+                        ),
                       ),
                     ],
                     const SizedBox(height: 24),
                     GradientButton(
-                      label: _loading ? l10n.authUpdating : l10n.authUpdatePassword,
+                      label: _loading
+                          ? l10n.authUpdating
+                          : l10n.authUpdatePassword,
                       onPressed: _loading ? null : _submit,
                       loading: _loading,
                     ),
                     const SizedBox(height: 10),
                     TextButton(
-                      onPressed: _loading ? null : () => context.go('/forgot-password'),
+                      onPressed: _loading
+                          ? null
+                          : () => context.go('/forgot-password'),
                       child: Text(l10n.authRequestNewLinkInstead),
                     ),
                   ],
@@ -224,7 +271,12 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
 }
 
 class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.text, required this.color, this.action});
+  const _Notice({
+    required this.icon,
+    required this.text,
+    required this.color,
+    this.action,
+  });
 
   final IconData icon;
   final String text;
@@ -244,7 +296,11 @@ class _Notice extends StatelessWidget {
         children: [
           Icon(icon, color: color),
           const SizedBox(height: 10),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13),
+          ),
           if (action != null) ...[const SizedBox(height: 14), action!],
         ],
       ),

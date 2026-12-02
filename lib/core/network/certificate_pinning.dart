@@ -68,8 +68,9 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/io.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 
-import '../../app/config/env.dart';
+import '../config/env.dart';
 
 abstract final class CertificatePinning {
   // ---------------------------------------------------------------------------
@@ -82,10 +83,10 @@ abstract final class CertificatePinning {
 
   /// Resolved list of non-empty pins for the current build.
   static List<String> get prodPins => [
-        if (_pin1.isNotEmpty) _pin1,
-        if (_pin2.isNotEmpty) _pin2,
-        if (_pin3.isNotEmpty) _pin3,
-      ];
+    if (_pin1.isNotEmpty) _pin1,
+    if (_pin2.isNotEmpty) _pin2,
+    if (_pin3.isNotEmpty) _pin3,
+  ];
 
   /// Whether this build has at least one usable pin.
   ///
@@ -140,15 +141,19 @@ abstract final class CertificatePinning {
     final usable = effective.where((p) => !_isPlaceholder(p)).toList();
 
     if (usable.isEmpty) {
-      if (currentEnv().isProd) {
+      // A release is the artefact users run. Keying this on `ENV=prod` alone
+      // let a release built with the default dev flavor (and pointed at a
+      // production host via API_HOST) ship unpinned. Refuse both a production
+      // flavor and any release build.
+      if (currentEnv().isProd || kReleaseMode) {
         throw StateError(
-          'Certificate pinning is not configured for this production build. '
+          'Certificate pinning is not configured for this release build. '
           'Pass the pins via --dart-define-from-file=dart_defines/production.json '
           '(CERT_PIN_1 at minimum). Refusing to start: an unpinned release is '
           'not the artefact that was reviewed.',
         );
       }
-      return; // staging: standard validation only
+      return; // debug/staging with no pins: standard validation only
     }
 
     adapter.validateCertificate = (cert, h, port) {
@@ -159,8 +164,10 @@ abstract final class CertificatePinning {
   }
 
   /// Whether [host] is one of the local development hosts.
+  ///
+  /// Exact match: `bisaas.test.evil.com` must not inherit the dev no-op.
   static bool _isDevHost(String host) =>
-      host.contains('bisaas.test') || host.contains('10.0.2.2');
+      host == 'bisaas.test' || host == '10.0.2.2';
 
   /// Returns `sha256/<base64 digest>` of the leaf certificate DER, or null.
   static String? pinFor(X509Certificate? cert) {

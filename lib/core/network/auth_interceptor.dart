@@ -4,11 +4,12 @@ library;
 
 import 'package:dio/dio.dart';
 
-import '../../app/localization/l10n.dart';
+import '../localization/l10n.dart';
 import '../connectivity/api_reachability.dart';
 import '../logging/app_logger.dart';
 import '../security/token_manager.dart';
 import 'api_exception.dart';
+import 'api_failure.dart';
 import 'app_update_gate.dart';
 
 class AuthInterceptor extends Interceptor {
@@ -37,6 +38,10 @@ class AuthInterceptor extends Interceptor {
       final token = await _tokens.readToken();
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
+      } else {
+        // A replayed RequestOptions can carry the previous session's header;
+        // never send it without a live token.
+        options.headers.remove('Authorization');
       }
       // Always honor Accept + optional device header for refresh rotation
       options.headers.putIfAbsent('Accept', () => 'application/json');
@@ -87,9 +92,10 @@ class AuthInterceptor extends Interceptor {
 
     // Non-JSON (HTML fallback when Accept header missing upstream) — surface generic
     if (err.response?.statusCode != null) {
+      final status = err.response!.statusCode!;
       final apiEx = ApiException(
-        statusCode: err.response!.statusCode!,
-        code: ApiErrorCode.unknown,
+        statusCode: status,
+        code: apiErrorCodeForStatus(status),
         message: err.message ?? appL10n().errRequestFailed,
         requestId: reqId,
       );

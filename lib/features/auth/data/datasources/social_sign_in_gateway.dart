@@ -77,7 +77,7 @@ abstract class SocialSignInGateway {
 /// The real implementation, backed by the platform SDKs.
 class PlatformSocialSignInGateway implements SocialSignInGateway {
   PlatformSocialSignInGateway({GoogleSignIn? googleSignIn})
-      : _googleOverride = googleSignIn;
+    : _googleOverride = googleSignIn;
 
   /// The Google *web* client id.
   ///
@@ -85,8 +85,9 @@ class PlatformSocialSignInGateway implements SocialSignInGateway {
   /// issued at all; without it the SDK returns an authentication object whose
   /// `idToken` is null, which the server rejects with `AUTH_SOCIAL_FAILED`.
   static const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
-  static const googleServerClientId =
-      String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+  static const googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
 
   /// The Apple service id (the `com.apple.developer.applesignin` client id).
   static const appleClientId = String.fromEnvironment('APPLE_CLIENT_ID');
@@ -105,7 +106,12 @@ class PlatformSocialSignInGateway implements SocialSignInGateway {
         return googleClientId.isNotEmpty || googleServerClientId.isNotEmpty;
       case SocialProvider.apple:
         if (appleClientId.isEmpty) return false;
-        if (kIsWeb) return appleRedirectUri.isNotEmpty;
+        if (kIsWeb || defaultTargetPlatform == TargetPlatform.android) {
+          // Android also uses the web flow; without an owned redirect URI the
+          // authorization response (including the id_token) would be sent to a
+          // host we do not control.
+          return appleRedirectUri.isNotEmpty;
+        }
         return SignInWithApple.isAvailable();
     }
   }
@@ -155,8 +161,9 @@ class PlatformSocialSignInGateway implements SocialSignInGateway {
       try {
         await google.initialize(
           clientId: googleClientId.isEmpty ? null : googleClientId,
-          serverClientId:
-              googleServerClientId.isEmpty ? null : googleServerClientId,
+          serverClientId: googleServerClientId.isEmpty
+              ? null
+              : googleServerClientId,
         );
         _googleInitialised = true;
       } on Object catch (e) {
@@ -174,7 +181,7 @@ class PlatformSocialSignInGateway implements SocialSignInGateway {
         throw SocialSignInException(
           'failed',
           'Google did not return an id token. The server client id is '
-          'probably not configured for this build.',
+              'probably not configured for this build.',
         );
       }
       return SocialIdToken(
@@ -207,19 +214,23 @@ class PlatformSocialSignInGateway implements SocialSignInGateway {
     }
 
     try {
+      final needsWebFlow =
+          kIsWeb || defaultTargetPlatform == TargetPlatform.android;
+      if (needsWebFlow && appleRedirectUri.isEmpty) {
+        throw const SocialSignInException(
+          'unavailable',
+          'Apple sign-in needs APPLE_REDIRECT_URI on this platform.',
+        );
+      }
       final credential = await SignInWithApple.getAppleIDCredential(
         scopes: const <AppleIDAuthorizationScopes>[
           AppleIDAuthorizationScopes.email,
           AppleIDAuthorizationScopes.fullName,
         ],
-        webAuthenticationOptions: kIsWeb || defaultTargetPlatform == TargetPlatform.android
+        webAuthenticationOptions: needsWebFlow
             ? WebAuthenticationOptions(
                 clientId: appleClientId,
-                redirectUri: Uri.parse(
-                  appleRedirectUri.isEmpty
-                      ? 'https://bisaas.com/auth/apple/callback'
-                      : appleRedirectUri,
-                ),
+                redirectUri: Uri.parse(appleRedirectUri),
               )
             : null,
       );
@@ -230,11 +241,10 @@ class PlatformSocialSignInGateway implements SocialSignInGateway {
           'Apple did not return an id token.',
         );
       }
-      final name = [credential.givenName, credential.familyName]
-          .whereType<String>()
-          .where((s) => s.trim().isNotEmpty)
-          .join(' ')
-          .trim();
+      final name = [
+        credential.givenName,
+        credential.familyName,
+      ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' ').trim();
       return SocialIdToken(
         idToken: idToken,
         email: credential.email,

@@ -8,10 +8,13 @@ import '../datasources/calculator_remote_data_source.dart';
 
 class CalculatorRepositoryImpl implements CalculatorRepository {
   CalculatorRepositoryImpl(
-    this._remote, [
-    this._queue,
+    this._remote, {
+    SyncQueueService? queue,
     Future<int?> Function()? tenantReader,
-  ]) : _tenantReader = tenantReader ?? TenantStore.shared.read;
+    Future<int?> Function()? accountReader,
+  }) : _queue = queue,
+       _tenantReader = tenantReader ?? TenantStore.shared.read,
+       _accountReader = accountReader ?? (() async => null);
 
   final CalculatorRemoteDataSource _remote;
 
@@ -25,6 +28,10 @@ class CalculatorRepositoryImpl implements CalculatorRepository {
   /// inject a reader to prove the value is captured when the row is minted,
   /// not looked up later under a different selection.
   final Future<int?> Function() _tenantReader;
+
+  /// Account observed at enqueue time. A queue survives sign-out, so the
+  /// drain needs this to prove the row still belongs to the signed-in user.
+  final Future<int?> Function() _accountReader;
 
   @override
   Future<CalculatorCatalog> getCatalog() async {
@@ -78,10 +85,11 @@ class CalculatorRepositoryImpl implements CalculatorRepository {
     final queue = _queue;
     if (queue == null) return;
     try {
-      // Capture the tenant *now*, while the result belongs to this selection.
-      // `SyncManager` drops untagged rows rather than replaying them under a
-      // later selection, so the value has to travel with the queued row.
+      // Capture the tenant and account *now*, while the result belongs to
+      // this session. The queue survives sign-out, so an unbound snapshot
+      // could otherwise be replayed by the next user on the device.
       final tenantId = await _tenantReader();
+      final accountId = await _accountReader();
       await queue.enqueueSnapshot(
         domain: domain,
         calculatorSlug: slug,
@@ -90,6 +98,7 @@ class CalculatorRepositoryImpl implements CalculatorRepository {
         // exactly what the server requires of result_payload.
         result: result.data,
         tenantId: tenantId,
+        accountId: accountId,
       );
     } on Object catch (error) {
       AppLogger.w('calculation snapshot not queued', error);

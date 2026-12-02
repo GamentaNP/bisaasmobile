@@ -8,11 +8,13 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/providers.dart';
-import 'ad_config.dart';
-import 'ad_reward_flow.dart';
-import 'ad_reward_remote_data_source.dart';
-import 'ad_reward_service.dart';
+import '../core/ads/ad_config.dart';
+import '../core/ads/ad_reward_flow.dart';
+import '../core/ads/ad_reward_remote_data_source.dart';
+import '../core/ads/ad_reward_service.dart';
+import '../core/consent/consent_controller.dart';
+import '../core/consent/consent_state.dart';
+import 'providers.dart';
 
 final adConfigProvider = Provider<AdConfig>((_) => AdConfig.fromEnvironment());
 
@@ -31,6 +33,12 @@ final adRewardServiceProvider = Provider<AdRewardService>((ref) {
 /// EconomySettings toggle that actually credits coins. A screen must require
 /// both, plus SDK availability, before it offers "watch to earn".
 final adEntryEnabledProvider = Provider<bool>((ref) {
+  // Ads are a marketing-processing feature: no entry point until the user has
+  // affirmatively granted that category. Unknown and refused both hide it.
+  final consent = ref.watch(consentProvider).value;
+  if (consent == null || !consent.granted(ConsentCategory.marketing)) {
+    return false;
+  }
   final app = ref.watch(appConfigValueProvider);
   if (app == null) return false;
   return app.adsEnabled && app.adsRewardsEnabled;

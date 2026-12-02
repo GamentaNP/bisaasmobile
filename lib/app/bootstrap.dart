@@ -2,6 +2,7 @@ library;
 
 import 'dart:async';
 
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -40,6 +41,9 @@ Future<void> bootstrap() async {
   // Firebase — guarded (works without google-services.json in dev).
   try {
     await Firebase.initializeApp();
+    // Automatic events are not routed through ConsentGatedAnalytics, so
+    // collection starts off here and is enabled only by the consent listener.
+    await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(false);
     // Data-only pushes while terminated/backgrounded — top-level handler.
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     CrashReporting.enableInDev();
@@ -53,7 +57,9 @@ Future<void> bootstrap() async {
     // they did: the Firebase copy defaulted economy_enabled to true while the
     // operator's live config said false, so a kill-switch could be ignored.
   } catch (e, st) {
-    AppLogger.w('Firebase not configured (dev without google-services.json): $e');
+    AppLogger.w(
+      'Firebase not configured (dev without google-services.json): $e',
+    );
     if (kDebugMode) AppLogger.d(st);
   }
 
@@ -75,17 +81,17 @@ Future<void> bootstrap() async {
   if (existing == null) {
     await TokenManager.resolveDeviceName(tokens);
   }
-    // The database is warmed above (line ~55), so the response cache is ready
-    // before the first request. Passing it here rather than constructing it
-    // inside DioClient keeps the network layer free of a storage dependency and
-    // lets tests boot a client with no cache at all.
-    await DioClient.init(
-      tokens: tokens,
-      cache: ResponseCacheStore(AppDatabase.instance()),
-      // The organization selection rides the same session and the same Dio
-      // chain; passing it explicitly keeps the wiring visible in one place.
-      tenants: TenantStore.shared,
-    );
+  // The database is warmed above (line ~55), so the response cache is ready
+  // before the first request. Passing it here rather than constructing it
+  // inside DioClient keeps the network layer free of a storage dependency and
+  // lets tests boot a client with no cache at all.
+  await DioClient.init(
+    tokens: tokens,
+    cache: ResponseCacheStore(AppDatabase.instance()),
+    // The organization selection rides the same session and the same Dio
+    // chain; passing it explicitly keeps the wiring visible in one place.
+    tenants: TenantStore.shared,
+  );
 
   // `GET /app/config` is NOT fetched here.
   //
@@ -108,7 +114,8 @@ Future<void> bootstrap() async {
   // DateFormat otherwise follows the device locale, not the language the user
   // picked in Settings.
   Intl.defaultLocale =
-      savedLocale ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+      savedLocale ??
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode;
 
   // Global error handlers → the central funnel, with correct fatality.
   FlutterError.onError = (details) {

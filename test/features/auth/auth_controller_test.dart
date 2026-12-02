@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:bisaasmobile/core/network/api_exception.dart';
 import 'package:bisaasmobile/core/security/token_manager.dart';
 import 'package:bisaasmobile/features/auth/domain/entities/user.dart';
 import 'package:bisaasmobile/features/auth/domain/repositories/auth_repository.dart';
@@ -44,6 +45,34 @@ void main() {
       final userState = await container.read(authControllerProvider.future);
       expect(userState, equals(user));
     });
+
+    test(
+      'a transient cold-start failure is an error, not a sign-out',
+      () async {
+        when(() => mockAuthRepository.getCurrentUser()).thenThrow(
+          const ApiException(
+            statusCode: 503,
+            code: ApiErrorCode.serviceUnavailable,
+            message: 'Service unavailable',
+          ),
+        );
+
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(mockAuthRepository),
+            tokenManagerProvider.overrideWithValue(mockTokenManager),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await expectLater(
+          container.read(authControllerProvider.future),
+          throwsA(isA<ApiException>()),
+        );
+        expect(container.read(authControllerProvider).hasError, isTrue);
+        expect(container.read(authControllerProvider).value, isNull);
+      },
+    );
 
     test('login updates user state upon success', () async {
       const user = User(

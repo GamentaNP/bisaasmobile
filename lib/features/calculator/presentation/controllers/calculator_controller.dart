@@ -7,6 +7,7 @@ import '../../../../app/providers.dart';
 import '../../../../core/analytics/analytics_service.dart';
 import '../../../../core/consent/consent_gate.dart';
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/security/tenant_providers.dart';
 import '../../data/datasources/calculator_remote_data_source.dart';
 import '../../data/repositories/calculator_repository_impl.dart';
 import '../../domain/entities/calculator.dart';
@@ -27,7 +28,9 @@ final calculatorRepositoryProvider = Provider<CalculatorRepository>((ref) {
   // happened "in repo" while the repository did neither.
   return CalculatorRepositoryImpl(
     ref.watch(calculatorRemoteDataSourceProvider),
-    ref.watch(syncQueueServiceProvider),
+    queue: ref.watch(syncQueueServiceProvider),
+    tenantReader: ref.watch(tenantStoreProvider).read,
+    accountReader: ref.watch(currentAccountIdProvider),
   );
 });
 
@@ -157,7 +160,8 @@ class CalculatorController extends Notifier<CalcState> {
         if (data is Map<String, dynamic> && data['errors'] is Map) {
           state = state.copyWith(
             loading: false,
-            error: (data['message'] as String?) ?? appL10n().calcValidationFailed,
+            error:
+                (data['message'] as String?) ?? appL10n().calcValidationFailed,
             fieldErrors: (data['errors'] as Map).cast<String, dynamic>(),
           );
         } else {

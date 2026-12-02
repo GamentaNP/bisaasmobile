@@ -42,12 +42,8 @@ abstract class EiceRepository {
     Map<String, dynamic> payload, {
     String? idempotencyKey,
   });
-  Future<EicePayload?> updateExam(
-    int examId,
-    Map<String, dynamic> payload, {
-    String? idempotencyKey,
-  });
-  Future<void> deleteExam(int examId, {String? idempotencyKey});
+  Future<EicePayload?> updateExam(int examId, Map<String, dynamic> payload);
+  Future<void> deleteExam(int examId);
   Future<EicePayload?> upsertCommitment(
     Map<String, dynamic> payload, {
     String? idempotencyKey,

@@ -32,7 +32,7 @@ void main() {
     );
 
     expect(find.text('NEC Civil 2026'), findsOneWidget);
-    expect(find.text('Asia/Kathmandu'), findsOneWidget);
+    expect(find.text('LOCAL · Asia/Kathmandu'), findsOneWidget);
     expect(find.text('09'), findsOneWidget);
     expect(find.text('02'), findsOneWidget);
     expect(find.text('05'), findsOneWidget);

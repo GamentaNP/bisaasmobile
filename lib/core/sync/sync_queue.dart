@@ -19,16 +19,18 @@ class SyncQueueService {
   /// one clock would see the row as due on one side and not the other.
   final DateTime Function() _now;
 
-  /// The retry ceiling. `SyncQueueDao.pending()` uses the same cap, so a row
-  /// that reaches this many attempts can never be selected again: `SyncManager`
-  /// prunes it at drain rather than leaving a terminal failure on disk forever.
-  static const maxAttempts = 5;
+  /// The retry ceiling. Defined on the DAO so `pending()` and `SyncManager`
+  /// cannot drift; a row at this many attempts is never selected again and is
+  /// pruned at drain rather than left on disk forever.
+  static const maxAttempts = SyncQueueDao.maxAttempts;
 
   /// Enqueues one offline operation.
   ///
-  /// [tenantId] is the tenant active when the operation was minted. A row
-  /// without one is never replayed — the drain drops it instead of sending it
-  /// under whatever credential happens to be current.
+  /// [tenantId] is the tenant active when the operation was minted. It may be
+  /// null: a user who has not chosen a workspace yet is a real state, not a
+  /// producer bug. [accountId] is the identity that makes that safe — the drain
+  /// may replay a null-tenant row only for the same account, and never after a
+  /// different user signs in.
   ///
   /// [idempotencyKey] is optional: when the *same logical operation* is
   /// retried (e.g. a user re-taps "save"), pass the same key so the unique
@@ -55,6 +57,7 @@ class SyncQueueService {
     String? payload,
     String? idempotencyKey,
     int? tenantId,
+    int? accountId,
   }) {
     final violation = validateEndpoint(endpoint);
     if (violation != null) {
@@ -73,6 +76,7 @@ class SyncQueueService {
         payload: Value(payload),
         idempotencyKey: Value(idempotencyKey ?? _uuid.v4()),
         tenantId: Value(tenantId),
+        accountId: Value(accountId),
       ),
     );
   }
@@ -125,9 +129,10 @@ class SyncQueueService {
   /// burst of calculations costs a burst of idempotent PUTs instead of one
   /// body that has to be re-serialised every time another entry arrives.
   ///
-  /// [tenantId] must be the tenant observed at enqueue time. The sole
-  /// production producer (`CalculatorRepositoryImpl`) reads `TenantStore` when
-  /// it records the calculation; passing null writes a row the drain will drop.
+  /// [tenantId] is the tenant observed at enqueue time; null means the user had
+  /// not selected a workspace. [accountId] is the signed-in user observed at
+  /// the same moment. Both travel with the row so the drain can decide safely
+  /// after a sign-out, a workspace switch, or a restart.
   Future<int> enqueueSnapshot({
     required String domain,
     required Map<String, dynamic> inputs,
@@ -135,6 +140,7 @@ class SyncQueueService {
     String? calculatorSlug,
     String? clientUuid,
     int? tenantId,
+    int? accountId,
   }) {
     // Built imperatively rather than with collection-if: three of these fields
     // are conditionally *omitted*, and the server rejects the whole batch over
@@ -168,6 +174,7 @@ class SyncQueueService {
         'snapshots': [snapshot],
       }),
       tenantId: tenantId,
+      accountId: accountId,
     );
   }
 

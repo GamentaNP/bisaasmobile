@@ -1,7 +1,5 @@
 import 'package:bisaasmobile/app/router/deep_link_handler.dart';
 import 'package:bisaasmobile/features/auth/domain/password_policy.dart';
-import 'package:bisaasmobile/l10n/app_localizations.dart';
-import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Regression cover for a user-blocking defect: the password-reset email
@@ -13,8 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// never reached a screen, so the user was asked to request another email —
 /// forever. `POST /auth/reset-password` has always existed and accepts it.
 void main() {
-  final l10n = lookupAppLocalizations(const Locale('en'));
-
   group('custom scheme reset links', () {
     test('carries the token through to the reset screen', () {
       final location = DeepLinkHandler.parse(
@@ -35,13 +31,17 @@ void main() {
     });
 
     test('an email-only link still reaches the reset screen', () {
-      final location =
-          DeepLinkHandler.parse(Uri.parse('lovemcq://reset-password?email=a%40b.com'));
+      final location = DeepLinkHandler.parse(
+        Uri.parse('lovemcq://reset-password?email=a%40b.com'),
+      );
       expect(location, startsWith('/reset-password'));
     });
 
     test('a bare reset link reaches the screen so it can explain itself', () {
-      expect(DeepLinkHandler.parse(Uri.parse('lovemcq://reset-password')), '/reset-password');
+      expect(
+        DeepLinkHandler.parse(Uri.parse('lovemcq://reset-password')),
+        '/reset-password',
+      );
     });
   });
 
@@ -55,7 +55,10 @@ void main() {
     });
 
     test('quiz and battle links are unchanged', () {
-      expect(DeepLinkHandler.parse(Uri.parse('civilcal://quiz/abc')), '/quiz/abc');
+      expect(
+        DeepLinkHandler.parse(Uri.parse('civilcal://quiz/abc')),
+        '/quiz/abc',
+      );
       expect(DeepLinkHandler.parse(Uri.parse('civilcal://battle')), '/battle');
     });
   });
@@ -75,14 +78,18 @@ void main() {
 
     test('works on the www host too', () {
       final location = DeepLinkHandler.parse(
-        Uri.parse('https://www.lovemcq.com/reset-password/abc123?email=a%40b.com'),
+        Uri.parse(
+          'https://www.lovemcq.com/reset-password/abc123?email=a%40b.com',
+        ),
       );
       expect(location, contains('token=abc123'));
     });
 
     test('accepts a query-form token as a fallback', () {
       final location = DeepLinkHandler.parse(
-        Uri.parse('https://lovemcq.com/reset-password?token=abc123&email=a%40b.com'),
+        Uri.parse(
+          'https://lovemcq.com/reset-password?token=abc123&email=a%40b.com',
+        ),
       );
       expect(location, contains('token=abc123'));
     });
@@ -101,7 +108,10 @@ void main() {
 
   group('other links still route as before', () {
     test('lovemcq quiz link', () {
-      expect(DeepLinkHandler.parse(Uri.parse('lovemcq://quiz/abc')), '/quiz/abc');
+      expect(
+        DeepLinkHandler.parse(Uri.parse('lovemcq://quiz/abc')),
+        '/quiz/abc',
+      );
     });
 
     test('lovemcq battle link', () {
@@ -109,11 +119,17 @@ void main() {
     });
 
     test('https quiz app link', () {
-      expect(DeepLinkHandler.parse(Uri.parse('https://lovemcq.com/quiz/abc')), '/quiz/abc');
+      expect(
+        DeepLinkHandler.parse(Uri.parse('https://lovemcq.com/quiz/abc')),
+        '/quiz/abc',
+      );
     });
 
     test('an unknown https path is unhandled rather than misrouted', () {
-      expect(DeepLinkHandler.parse(Uri.parse('https://lovemcq.com/pricing')), isNull);
+      expect(
+        DeepLinkHandler.parse(Uri.parse('https://lovemcq.com/pricing')),
+        isNull,
+      );
     });
   });
 
@@ -122,27 +138,33 @@ void main() {
     // mismatched confirmation -> "confirmation does not match". The server's
     // Password::default() is min:8 ONLY - no mixed-case/number/symbol rule.
     test('rejects shorter than the server minimum', () {
-      expect(PasswordPolicy.validate(l10n, 'abc1234'), isNotNull);
-      expect(PasswordPolicy.validate(l10n, 'abcd1234'), isNull);
+      expect(PasswordPolicy.validate('abc1234'), isNotNull);
+      expect(PasswordPolicy.validate('abcd1234'), isNull);
     });
 
     test('rejects empty', () {
-      expect(PasswordPolicy.validate(l10n, ''), isNotNull);
+      expect(PasswordPolicy.validate(''), isNotNull);
     });
 
     test('accepts a password the server accepts, without inventing rules', () {
       // No uppercase, no symbol. The server takes it, so the client must too -
       // stricter client rules would reject a valid password with no explanation.
-      expect(PasswordPolicy.validate(l10n, 'abcd1234'), isNull);
+      expect(PasswordPolicy.validate('abcd1234'), isNull);
     });
 
     test('requires the confirmation to match', () {
-      expect(PasswordPolicy.validateConfirmation(l10n, 'abcd1234', 'zzzz9999'), isNotNull);
-      expect(PasswordPolicy.validateConfirmation(l10n, 'abcd1234', 'abcd1234'), isNull);
+      expect(
+        PasswordPolicy.validateConfirmation('abcd1234', 'zzzz9999'),
+        isNotNull,
+      );
+      expect(
+        PasswordPolicy.validateConfirmation('abcd1234', 'abcd1234'),
+        isNull,
+      );
     });
 
     test('requires a confirmation at all', () {
-      expect(PasswordPolicy.validateConfirmation(l10n, 'abcd1234', ''), isNotNull);
+      expect(PasswordPolicy.validateConfirmation('abcd1234', ''), isNotNull);
     });
   });
 }

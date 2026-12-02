@@ -1,9 +1,8 @@
-
-
 import 'package:dio/dio.dart';
 
-import '../../../core/network/api_response.dart';
 import '../../../core/network/api_failure.dart';
+import '../../../core/network/api_response.dart';
+import '../../../core/network/envelope.dart';
 
 /// PSC exam blueprints — `GET /api/v1/psc/blueprints` and the exam lifecycle
 /// (`POST /psc/blueprints/{id}/exam`, `POST|PUT .../submission`).
@@ -22,15 +21,13 @@ class PscRemoteDataSource {
     if (body == null) {
       throw const ContractViolation('Empty response body');
     }
-    if (body['data'] is List) {
-      return (body['data'] as List).cast<Map<String, dynamic>>();
-    }
-    final env = ApiResponse.fromJson(body, (j) => (j as List?)?.cast<Map<String, dynamic>>() ?? []);
-    return env.data ?? const [];
+    return requireCollection(body, endpoint: '/psc/blueprints');
   }
 
   Future<Map<String, dynamic>?> startExam(String id) async {
-    final res = await _dio.post<Map<String, dynamic>>('/psc/blueprints/$id/exam');
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/psc/blueprints/$id/exam',
+    );
     final body = res.data;
     if (body == null) {
       throw const ContractViolation('Empty response body');
@@ -39,10 +36,16 @@ class PscRemoteDataSource {
     return env.data ?? body['data'] as Map<String, dynamic>?;
   }
 
-  Future<Map<String, dynamic>?> submit(String id, Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>?> submit(
+    String id,
+    Map<String, dynamic> payload,
+  ) async {
     // Canonical transition is PUT /blueprints/{id}/submission
     // (routes/api/v1.php:615); the POST .../submit form is the alias.
-    final res = await _dio.put<Map<String, dynamic>>('/psc/blueprints/$id/submission', data: payload);
+    final res = await _dio.put<Map<String, dynamic>>(
+      '/psc/blueprints/$id/submission',
+      data: payload,
+    );
     final body = res.data;
     if (body == null) {
       throw const ContractViolation('Empty response body');

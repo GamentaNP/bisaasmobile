@@ -9,8 +9,8 @@ import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
-import '../../app/config/api_config.dart';
-import '../../app/config/env.dart';
+import '../config/api_config.dart';
+import '../config/env.dart';
 import '../security/tenant_store.dart';
 import '../security/token_manager.dart';
 import 'auth_interceptor.dart';
@@ -92,6 +92,10 @@ class DioClient {
         ),
       );
       _applyTlsPolicy(revalidator);
+      // Background revalidation is still a network call: it must carry and log
+      // a request id, or a stale-cache refresh is invisible in support logs.
+      revalidator.interceptors.add(RequestIdInterceptor());
+      revalidator.interceptors.add(AppLoggingInterceptor());
       cacheInterceptor = ResponseCacheInterceptor(
         store: cache,
         reachability: reachability,

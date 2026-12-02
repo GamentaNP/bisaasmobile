@@ -12,7 +12,7 @@
 | `C:\laragon\www\bisaas\docs\mobileapp` | Master plans (Flutter, PWA, Social Proof Engine) | Spec — SSOT for architecture |
 | `C:\laragon\www\bisaas\docs\MOBILE_API_INTEGRATION_GUIDE.md` | Auth flow, envelope, error codes, pagination, push | Contract — frozen per `2026.08` |
 
-**Rule:** Flutter never computes what the server owns. Offline mode queues intent and reconciles on reconnect — it never finalizes a grade or mints a coin.
+**Rule:** Flutter never computes what the server owns. Offline serves the read-cache; only calculator snapshots are queued (account + tenant bound) and reconciled on reconnect. It never finalizes a grade or mints a coin.
 
 ## Stack
 
@@ -27,7 +27,7 @@ Flutter **3.47.2** (stable, `C:\src\flutter`) · Dart **3.13.2** · Riverpod + g
 - **Auth:** `POST /api/v1/auth/login` → bearer PAT stored in Keychain/Keystore via `TokenManager` (`lib/core/security/token_manager.dart:16`). Never `SharedPreferences`.
 - **Registration:** when email verification is required, the server creates the account without issuing a token. The app directs the user to verify their email before signing in.
 - **Refresh:** When `expires_at < 7d`, `POST /api/v1/auth/refresh` with `X-Device-Name` (single-use rotation, persist atomically). A 401 goes through `RefreshInterceptor` (single-flight rotate + replay); only a failed refresh ends the session.
-- **Idempotency:** `Idempotency-Key: <uuid>` on `POST /quiz/attempts` (start), answer submission, completion, purchases and lifeline use. A retry reuses the key; a new key on a retry is how a double-credit happens.
+- **Idempotency:** `Idempotency-Key: <uuid>` on attempt start, answer submission, completion, purchases, lifeline use/ad-unlock and referral claim. A retry reuses the key; a new key on a retry is how a double-credit happens. Full list: `AGENTS.md`.
 - **Answer retries:** reuse both the key and the original payload, including elapsed time. A `409 IDEMPOTENCY_CONFLICT` is not a successful replay; successful replays retain the original 2xx response.
 
 Full catalog: `C:\laragon\www\bisaas\docs\MOBILE_API_INTEGRATION_GUIDE.md:125` · live spec: `GET /api/v1/openapi.json`.
@@ -239,7 +239,7 @@ cd device_tests && flutter test integration_test -d DEVICE_ID
 ```
 
 The suite boots the real app stack on the phone (engine, plugins, platform
-channels, navigation) and runs 8 smoke tests + 1 live-API test gated behind
+channels, navigation) and runs 9 smoke tests + 1 live-API test (10 declarations) gated behind
 `RUN_LIVE_TESTS`. After any install, re-assert `adb reverse tcp:8443 tcp:443`
 first — the live test talks to the backend through the same tunnel.
 

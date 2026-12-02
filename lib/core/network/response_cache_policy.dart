@@ -128,12 +128,26 @@ abstract final class ResponseCachePolicy {
   };
 
   /// Whether [path] resolves to a body that depends on the signed-in caller.
-  static bool isUserScoped(String path) => _longestMatch(path, _userScopedFreshness) != null;
+  static bool isUserScoped(String path) {
+    if (path.contains('?') || path.contains('#')) return false;
+    if (path.split('/').contains('..')) return false;
+    final normalized = Uri.tryParse(path)?.normalizePath().path ?? path;
+    return _longestMatch(normalized, _userScopedFreshness) != null;
+  }
 
   /// Freshness for [path], or null when the path must not be cached.
   static Duration? freshnessFor(String path) {
-    if (_isNeverCacheable(path)) return null;
-    return _longestMatch(path, _freshness) ?? _longestMatch(path, _userScopedFreshness);
+    // Dio normalizes `..` against the base URL when it builds `options.uri`;
+    // matching the raw path would let `/syllabi/../me` satisfy a cacheable
+    // prefix while the request actually goes to `/me`. Refuse traversal, then
+    // match the same path Dio will request. A query baked into the path is
+    // still a bug at the call site and must not be cached.
+    if (path.contains('?') || path.contains('#')) return null;
+    if (path.split('/').contains('..')) return null;
+    final normalized = Uri.tryParse(path)?.normalizePath().path ?? path;
+    if (_isNeverCacheable(normalized)) return null;
+    return _longestMatch(normalized, _freshness) ??
+        _longestMatch(normalized, _userScopedFreshness);
   }
 
   /// The TTL of the longest matching prefix across both maps.

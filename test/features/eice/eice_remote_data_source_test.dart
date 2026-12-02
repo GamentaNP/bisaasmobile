@@ -29,7 +29,8 @@ void main() {
     src = EiceRemoteDataSource(dio);
   });
 
-  Response<Map<String, dynamic>> body(Object? data) => Response<Map<String, dynamic>>(
+  Response<Map<String, dynamic>> body(Object? data) =>
+      Response<Map<String, dynamic>>(
         requestOptions: RequestOptions(path: '/'),
         statusCode: 200,
         data: <String, dynamic>{'success': true, 'data': data},
@@ -42,7 +43,8 @@ void main() {
 
     final res = await src.getCombinedStudyPlan();
 
-    verify(() => dio.get<Map<String, dynamic>>('/quiz/study-planner/combined')).called(1);
+    verify(() => dio.get<Map<String, dynamic>>('/quiz/study-planner/combined'))
+        .called(1);
     expect(res, isNotNull);
     expect(res?['combined_daily_plan'], isA<List<Map<String, dynamic>>>());
   });
@@ -54,13 +56,15 @@ void main() {
 
     final res = await src.getReadiness(12);
 
-    verify(() => dio.get<Map<String, dynamic>>('/quiz/study-planner/12/readiness'))
-        .called(1);
+    verify(
+      () => dio.get<Map<String, dynamic>>('/quiz/study-planner/12/readiness'),
+    ).called(1);
     expect(res?['verdict'], 'insufficient_evidence');
   });
 
   test('getCoach takes NO exam segment', () async {
-    when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer((_) async => body({'exam_id': 7}));
+    when(() => dio.get<Map<String, dynamic>>(any()))
+        .thenAnswer((_) async => body({'exam_id': 7}));
 
     final res = await src.getCoach();
 
@@ -69,30 +73,34 @@ void main() {
   });
 
   test('getTriage sends the numeric exam id, not a slug', () async {
-    when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer((_) async => body({'mode': 'cover'}));
+    when(() => dio.get<Map<String, dynamic>>(any()))
+        .thenAnswer((_) async => body({'mode': 'cover'}));
 
     await src.getTriage(42);
 
-    verify(() => dio.get<Map<String, dynamic>>('/quiz/study-planner/42/triage')).called(1);
+    verify(() => dio.get<Map<String, dynamic>>('/quiz/study-planner/42/triage'))
+        .called(1);
   });
 
   test('sprint and weekly use their top-level routes', () async {
-    when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer((_) async => body(<String, dynamic>{}));
+    when(() => dio.get<Map<String, dynamic>>(any()))
+        .thenAnswer((_) async => body(<String, dynamic>{}));
 
     await src.getSprint();
     await src.getWeekly();
 
     verify(() => dio.get<Map<String, dynamic>>('/quiz/sprint')).called(1);
-    verify(() => dio.get<Map<String, dynamic>>('/quiz/reports/weekly')).called(1);
+    verify(() => dio.get<Map<String, dynamic>>('/quiz/reports/weekly'))
+        .called(1);
   });
 
   test('getSprint unwraps an items list', () async {
     when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
       (_) async => body({
-            'items': [
-              {'question_id': 1},
-            ],
-          }),
+        'items': [
+          {'question_id': 1},
+        ],
+      }),
     );
 
     final items = await src.getSprint();
@@ -102,8 +110,8 @@ void main() {
   test('getSprint tolerates a bare list payload', () async {
     when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
       (_) async => body([
-            {'question_id': 9},
-          ]),
+        {'question_id': 9},
+      ]),
     );
     expect(await src.getSprint(), hasLength(1));
   });
@@ -111,12 +119,16 @@ void main() {
   group('the four previously unused EICE routes', () {
     test('getStudyPlan uses the numeric exam segment', () async {
       when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
-        (_) async => body({'mode': 'triage', 'readiness': {'score': 70}}),
+        (_) async => body({
+          'mode': 'triage',
+          'readiness': {'score': 70},
+        }),
       );
 
       final plan = await src.getStudyPlan(7);
 
-      verify(() => dio.get<Map<String, dynamic>>('/quiz/study-planner/7')).called(1);
+      verify(() => dio.get<Map<String, dynamic>>('/quiz/study-planner/7'))
+          .called(1);
       expect(plan?['mode'], 'triage');
     });
 
@@ -127,33 +139,35 @@ void main() {
 
       final pattern = await src.getTopicPattern(12);
 
-      verify(() => dio.get<Map<String, dynamic>>('/quiz/topics/12/pattern')).called(1);
+      verify(() => dio.get<Map<String, dynamic>>('/quiz/topics/12/pattern'))
+          .called(1);
       expect(pattern?['topic_id'], 12);
     });
 
     test('getCoursePatterns uses the numeric course segment', () async {
       when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
         (_) async => body({
-              'course_id': 3,
-              'total_topics': 1,
-              'topics': [
-                {'topic_id': 12},
-              ],
-            }),
+          'course_id': 3,
+          'total_topics': 1,
+          'topics': [
+            {'topic_id': 12},
+          ],
+        }),
       );
 
       final patterns = await src.getCoursePatterns(3);
 
-      verify(() => dio.get<Map<String, dynamic>>('/quiz/courses/3/patterns')).called(1);
+      verify(() => dio.get<Map<String, dynamic>>('/quiz/courses/3/patterns'))
+          .called(1);
       expect(patterns?['total_topics'], 1);
     });
 
     test('getWeeklyHistory reads the bare list payload', () async {
       when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
         (_) async => body([
-              {'report_id': 1, 'report_week': '2026-11-16'},
-              {'report_id': 2, 'report_week': '2026-11-09'},
-            ]),
+          {'report_id': 1, 'report_week': '2026-11-16'},
+          {'report_id': 2, 'report_week': '2026-11-09'},
+        ]),
       );
 
       final history = await src.getWeeklyHistory();
@@ -165,28 +179,32 @@ void main() {
     });
 
     test('a genuinely empty history is an empty list', () async {
-      when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer((_) async => body([]));
+      when(() => dio.get<Map<String, dynamic>>(any()))
+          .thenAnswer((_) async => body([]));
 
       expect(await src.getWeeklyHistory(), isEmpty);
     });
 
-    test('a broken history payload throws instead of rendering as no reports', () async {
-      when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
-        (_) async => body({'items': []}),
-      );
+    test(
+      'a broken history payload throws instead of rendering as no reports',
+      () async {
+        when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
+          (_) async => body({'items': []}),
+        );
 
-      await expectLater(
-        src.getWeeklyHistory(),
-        throwsA(isA<ContractViolation>()),
-      );
-    });
+        await expectLater(
+          src.getWeeklyHistory(),
+          throwsA(isA<ContractViolation>()),
+        );
+      },
+    );
 
     test('a malformed row throws instead of being silently dropped', () async {
       when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
         (_) async => body([
-              {'report_id': 1},
-              'not-a-report',
-            ]),
+          {'report_id': 1},
+          'not-a-report',
+        ]),
       );
 
       await expectLater(
@@ -196,13 +214,16 @@ void main() {
     });
   });
 
-  test('a broken sprint payload throws instead of rendering as no cards', () async {
-    when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
-      (_) async => body('not-a-sprint'),
-    );
+  test(
+    'a broken sprint payload throws instead of rendering as no cards',
+    () async {
+      when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
+        (_) async => body('not-a-sprint'),
+      );
 
-    await expectLater(src.getSprint(), throwsA(isA<ContractViolation>()));
-  });
+      await expectLater(src.getSprint(), throwsA(isA<ContractViolation>()));
+    },
+  );
 
   test('a failure propagates rather than looking like an empty account', () async {
     when(() => dio.get<Map<String, dynamic>>(any())).thenThrow(
@@ -218,5 +239,49 @@ void main() {
     // Before this data source stopped swallowing, this returned null and the UI
     // rendered "no study plan" for a dead endpoint.
     await expectLater(src.getCoach(), throwsA(isA<DioException>()));
+  });
+
+  test('updateExam PATCHes the numeric exam id', () async {
+    when(
+      () => dio.patch<Map<String, dynamic>>(
+        any(),
+        data: any(named: 'data'),
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer((_) async => body({'exam_id': 12}));
+
+    final res = await src.updateExam(12, {'name': 'Updated'});
+
+    verify(
+      () => dio.patch<Map<String, dynamic>>(
+        '/quiz/study-planner/exams/12',
+        data: {'name': 'Updated'},
+        options: any(named: 'options'),
+      ),
+    ).called(1);
+    expect(res?['exam_id'], 12);
+  });
+
+  test('deleteExam DELETEs the numeric exam id', () async {
+    when(
+      () => dio.delete<Map<String, dynamic>>(
+        any(),
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer(
+      (_) async => Response<Map<String, dynamic>>(
+        requestOptions: RequestOptions(path: '/'),
+        statusCode: 204,
+      ),
+    );
+
+    await src.deleteExam(12);
+
+    verify(
+      () => dio.delete<Map<String, dynamic>>(
+        '/quiz/study-planner/exams/12',
+        options: any(named: 'options'),
+      ),
+    ).called(1);
   });
 }

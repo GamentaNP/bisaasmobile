@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 import '../../../app/localization/l10n.dart';
 
@@ -32,7 +32,9 @@ class NotificationItem {
 
   factory NotificationItem.fromJson(Map<String, dynamic> json) {
     final data = json['data'];
-    final payload = data is Map<String, dynamic> ? data : const <String, dynamic>{};
+    final payload = data is Map<String, dynamic>
+        ? data
+        : const <String, dynamic>{};
 
     DateTime? parse(Object? v) =>
         v is String && v.isNotEmpty ? DateTime.tryParse(v) : null;
@@ -42,7 +44,11 @@ class NotificationItem {
       type: (json['type'] ?? '').toString(),
       // Title/body live inside `data` on this endpoint. The top-level fallbacks
       // keep an older/alternate shape readable rather than rendering blanks.
-      title: (payload['title'] ?? json['title'] ?? appL10n().notificationsFallbackTitle).toString(),
+      title:
+          (payload['title'] ??
+                  json['title'] ??
+                  appL10n().notificationsFallbackTitle)
+              .toString(),
       body: (payload['body'] ?? json['body'] ?? '').toString(),
       createdAt: parse(json['created_at']),
       readAt: parse(json['read_at']),

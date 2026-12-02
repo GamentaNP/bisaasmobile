@@ -13,7 +13,7 @@
 /// `Set-Cookie`/cookie-jar requirement rather than pretending a header will do.
 library;
 
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 /// The consent mode the server holds for this anonymous visitor.
 enum VisitorConsentMode {
@@ -43,10 +43,10 @@ enum VisitorConsentMode {
   }
 
   String get wireValue => switch (this) {
-        VisitorConsentMode.analytics => 'analytics',
-        VisitorConsentMode.functional => 'functional',
-        VisitorConsentMode.none => 'none',
-      };
+    VisitorConsentMode.analytics => 'analytics',
+    VisitorConsentMode.functional => 'functional',
+    VisitorConsentMode.none => 'none',
+  };
 
   bool get grantsAnalytics => this == VisitorConsentMode.analytics;
 }

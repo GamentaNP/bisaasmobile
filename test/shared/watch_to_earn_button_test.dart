@@ -9,7 +9,9 @@ import 'package:bisaasmobile/core/ads/ad_reward_flow.dart';
 import 'package:bisaasmobile/core/ads/ad_reward_remote_data_source.dart';
 import 'package:bisaasmobile/core/ads/ad_reward_result.dart';
 import 'package:bisaasmobile/core/ads/ad_reward_service.dart';
-import 'package:bisaasmobile/core/ads/ads_providers.dart';
+import 'package:bisaasmobile/app/ads_providers.dart';
+import 'package:bisaasmobile/core/consent/consent_controller.dart';
+import 'package:bisaasmobile/core/consent/consent_state.dart';
 import 'package:bisaasmobile/l10n/app_localizations.dart';
 import 'package:bisaasmobile/shared/widgets/watch_to_earn_button.dart';
 import 'package:dio/dio.dart';
@@ -37,7 +39,10 @@ class _Remote extends AdRewardRemoteDataSource {
   String? claimKey;
 
   @override
-  Future<AdClaimSession> initiate({String? rewardType, String? slotCode}) async =>
+  Future<AdClaimSession> initiate({
+    String? rewardType,
+    String? slotCode,
+  }) async =>
       const AdClaimSession(claimToken: 'token', requiredDurationSeconds: 10);
 
   @override
@@ -48,6 +53,18 @@ class _Remote extends AdRewardRemoteDataSource {
   }) async {
     claimKey = idempotencyKey;
   }
+}
+
+class _GrantedConsent extends ConsentController {
+  @override
+  Future<ConsentState> build() async =>
+      const ConsentState(decided: true, marketing: true);
+}
+
+class _RefusedConsent extends ConsentController {
+  @override
+  Future<ConsentState> build() async =>
+      const ConsentState(decided: true, marketing: false);
 }
 
 class _Flow extends AdRewardFlow {
@@ -69,14 +86,24 @@ class _Flow extends AdRewardFlow {
 }
 
 void main() {
-  Widget host({required bool ads, required bool rewards, _Flow? flow}) {
+  Widget host({
+    required bool ads,
+    required bool rewards,
+    _Flow? flow,
+    bool marketingConsent = true,
+  }) {
     return ProviderScope(
       overrides: [
+        consentProvider.overrideWith(
+          marketingConsent ? _GrantedConsent.new : _RefusedConsent.new,
+        ),
         appConfigValueProvider.overrideWithValue(
-          AppConfig(features: {
-            'ads_enabled': ads,
-            'ads_rewards_enabled': rewards,
-          }),
+          AppConfig(
+            features: {
+              'ads_enabled': ads,
+              'ads_rewards_enabled': rewards,
+            },
+          ),
         ),
         adRewardReadyProvider.overrideWith((ref) async => true),
         if (flow != null) adRewardFlowProvider.overrideWithValue(flow),
@@ -97,12 +124,22 @@ void main() {
     expect(find.byType(OutlinedButton), findsNothing);
   });
 
+  testWidgets('hidden without marketing consent', (tester) async {
+    await tester.pumpWidget(
+      host(ads: true, rewards: true, marketingConsent: false),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(OutlinedButton), findsNothing);
+  });
+
   testWidgets('a tap runs one flow with a stable claim key', (tester) async {
     final flow = _Flow();
     await tester.pumpWidget(host(ads: true, rewards: true, flow: flow));
     await tester.pumpAndSettle();
 
-    final l10n = AppLocalizations.of(tester.element(find.byType(WatchToEarnButton)))!;
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WatchToEarnButton)),
+    )!;
     expect(find.text(l10n.adsWatchToEarn), findsOneWidget);
 
     await tester.tap(find.byType(OutlinedButton));

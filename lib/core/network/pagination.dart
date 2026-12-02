@@ -28,34 +28,11 @@
 ///    the user forever on the same first page.
 library;
 
+import '../../shared/domain/page.dart';
 import 'api_failure.dart';
 import 'api_response.dart';
 
-/// One page of results plus the state needed to ask for the next one.
-class Page<T> {
-  const Page({
-    required this.items,
-    this.pagination,
-    this.nextCursor,
-    this.hasMore = false,
-  });
-
-  /// The rows of this page, in server order.
-  final List<T> items;
-
-  /// The raw pagination block, when the endpoint published one.
-  final Pagination? pagination;
-
-  /// The opaque cursor for the next page, or null when the walk is done.
-  final String? nextCursor;
-
-  /// Whether the server says another page exists.
-  final bool hasMore;
-
-  /// True when the server advertised another page but gave no cursor to fetch
-  /// it with. Continuing would re-request the current page forever.
-  bool get isStalled => hasMore && (nextCursor == null || nextCursor!.isEmpty);
-}
+export '../../shared/domain/page.dart' show Page;
 
 /// Builds the query parameters for a cursor page.
 ///
@@ -106,14 +83,14 @@ List<Map<String, dynamic>> extractRows(
   final data = body['data'];
 
   if (data is List) {
-    return data.whereType<Map<String, dynamic>>().toList();
+    return _validatedRows(data, endpoint);
   }
 
   if (data is Map<String, dynamic>) {
     for (final key in keys) {
       final raw = data[key];
       if (raw is List) {
-        return raw.whereType<Map<String, dynamic>>().toList();
+        return _validatedRows(raw, endpoint);
       }
     }
   }
@@ -125,6 +102,23 @@ List<Map<String, dynamic>> extractRows(
     'Expected a list under data${keys.isEmpty ? '' : '.$keys'}',
     endpoint: endpoint,
   );
+}
+
+List<Map<String, dynamic>> _validatedRows(
+  List<dynamic> raw,
+  String? endpoint,
+) {
+  final rows = <Map<String, dynamic>>[];
+  for (final row in raw) {
+    if (row is! Map<String, dynamic>) {
+      throw ContractViolation(
+        'Expected every row to be an object, got ${row.runtimeType}',
+        endpoint: endpoint,
+      );
+    }
+    rows.add(row);
+  }
+  return rows;
 }
 
 /// Extracts the pagination block from a canonical envelope body.

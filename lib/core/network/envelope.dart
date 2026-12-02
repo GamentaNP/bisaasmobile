@@ -24,12 +24,14 @@ const _uuid = Uuid();
 /// replay with the same key returns the stored response
 /// (`X-Idempotent-Replay: true`). Mint a fresh key once per logical
 /// operation and reuse the same key across retries of that operation.
-Map<String, String> idempotencyHeader([String? key]) =>
-    {'Idempotency-Key': key ?? _uuid.v4()};
+Map<String, String> idempotencyHeader([String? key]) => {
+  'Idempotency-Key': key ?? _uuid.v4(),
+};
 
 /// Header set for a token refresh (`X-Device-Name`, per §2.2).
-Map<String, String> deviceNameHeader(String deviceName) =>
-    {'X-Device-Name': deviceName};
+Map<String, String> deviceNameHeader(String deviceName) => {
+  'X-Device-Name': deviceName,
+};
 
 /// Reads `data` as a JSON object out of the canonical envelope.
 ///
@@ -63,7 +65,7 @@ List<Map<String, dynamic>> requireDataList(
   }
   final data = body['data'];
   if (data == null) return const [];
-  if (data is List) return data.whereType<Map<String, dynamic>>().toList();
+  if (data is List) return _rows(data, endpoint);
   throw ContractViolation(
     'Expected `data` to be an array, got ${data.runtimeType}',
     endpoint: endpoint,
@@ -85,11 +87,27 @@ List<Map<String, dynamic>> requireCollection(
     throw ContractViolation('Empty response body', endpoint: endpoint);
   }
   final data = body['data'];
-  if (data is List) return data.whereType<Map<String, dynamic>>().toList();
+  if (data is List) return _rows(data, endpoint);
   throw ContractViolation(
     'Expected `data` to be an array, got ${data.runtimeType}',
     endpoint: endpoint,
   );
+}
+
+/// Validates every element instead of silently dropping the ones that do not
+/// fit. A malformed row is contract drift, not a shorter collection.
+List<Map<String, dynamic>> _rows(List<dynamic> data, String? endpoint) {
+  final rows = <Map<String, dynamic>>[];
+  for (final row in data) {
+    if (row is! Map<String, dynamic>) {
+      throw ContractViolation(
+        'Expected every row to be an object, got ${row.runtimeType}',
+        endpoint: endpoint,
+      );
+    }
+    rows.add(row);
+  }
+  return rows;
 }
 
 /// Converts a [DioException] into the canonical [ApiException].

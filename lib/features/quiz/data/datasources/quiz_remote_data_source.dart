@@ -268,40 +268,36 @@ class QuizRemoteDataSource {
     int limit = 100,
     int perPage = _perPage,
   }) async {
-    final collected = <Map<String, dynamic>>[];
-    String? cursor;
+    const endpoint = '/quiz/courses/{course}/questions';
+    final collected = await collectAllPages<Map<String, dynamic>>(
+      endpoint: endpoint,
+      fetch: (cursor) async {
+        final res = await _dio.get<Map<String, dynamic>>(
+          '/quiz/courses/$courseId/questions',
+          queryParameters: cursorQuery(
+            cursor: cursor,
+            perPage: perPage,
+            extra: {
+              if (categoryId != null) 'category_id': categoryId,
+            },
+          ),
+        );
+        final body = res.data;
+        if (body == null) {
+          throw const ContractViolation(
+            'Empty response body',
+            endpoint: endpoint,
+          );
+        }
+        return parsePage<Map<String, dynamic>>(
+          body,
+          (row) => row,
+          endpoint: endpoint,
+        );
+      },
+    );
 
-    while (collected.length < limit) {
-      final res = await _dio.get<Map<String, dynamic>>(
-        '/quiz/courses/$courseId/questions',
-        queryParameters: cursorQuery(
-          cursor: cursor,
-          perPage: perPage,
-          extra: {
-            if (categoryId != null) 'category_id': categoryId,
-          },
-        ),
-      );
-      final body = res.data;
-      if (body == null) break;
-
-      final page = parsePage<Map<String, dynamic>>(
-        body,
-        (row) => row,
-        endpoint: '/quiz/courses/$courseId/questions',
-      );
-      collected.addAll(page.items);
-      if (!page.hasMore || page.items.isEmpty) break;
-
-      final next = page.nextCursor;
-      if (next == null || next.isEmpty) break;
-      cursor = next;
-    }
-
-    if (collected.length > limit) {
-      return collected.sublist(0, limit);
-    }
-    return collected;
+    return collected.length > limit ? collected.sublist(0, limit) : collected;
   }
 
   /// Walks `GET /quiz/questions` until [limit] questions are collected or the
@@ -318,44 +314,40 @@ class QuizRemoteDataSource {
     int limit = 100,
     int perPage = _perPage,
   }) async {
-    final collected = <Map<String, dynamic>>[];
-    String? cursor;
+    const endpoint = '/quiz/questions';
+    final collected = await collectAllPages<Map<String, dynamic>>(
+      endpoint: endpoint,
+      fetch: (cursor) async {
+        final res = await _dio.get<Map<String, dynamic>>(
+          endpoint,
+          queryParameters: cursorQuery(
+            cursor: cursor,
+            perPage: perPage,
+            extra: {
+              if (search != null && search.isNotEmpty) 'search': search,
+              if (courseId != null) 'course_id': courseId,
+              if (categoryId != null) 'category_id': categoryId,
+              if (difficulty != null && difficulty.isNotEmpty)
+                'difficulty': difficulty,
+            },
+          ),
+        );
+        final body = res.data;
+        if (body == null) {
+          throw const ContractViolation(
+            'Empty response body',
+            endpoint: endpoint,
+          );
+        }
+        return parsePage<Map<String, dynamic>>(
+          body,
+          (row) => row,
+          endpoint: endpoint,
+        );
+      },
+    );
 
-    while (collected.length < limit) {
-      final res = await _dio.get<Map<String, dynamic>>(
-        '/quiz/questions',
-        queryParameters: cursorQuery(
-          cursor: cursor,
-          perPage: perPage,
-          extra: {
-            if (search != null && search.isNotEmpty) 'search': search,
-            if (courseId != null) 'course_id': courseId,
-            if (categoryId != null) 'category_id': categoryId,
-            if (difficulty != null && difficulty.isNotEmpty)
-              'difficulty': difficulty,
-          },
-        ),
-      );
-      final body = res.data;
-      if (body == null) break;
-
-      final page = parsePage<Map<String, dynamic>>(
-        body,
-        (row) => row,
-        endpoint: '/quiz/questions',
-      );
-      collected.addAll(page.items);
-      if (!page.hasMore || page.items.isEmpty) break;
-
-      final next = page.nextCursor;
-      if (next == null || next.isEmpty) break;
-      cursor = next;
-    }
-
-    if (collected.length > limit) {
-      return collected.sublist(0, limit);
-    }
-    return collected;
+    return collected.length > limit ? collected.sublist(0, limit) : collected;
   }
 
   // ── Start attempt ──────────────────────────────────────────────────────────

@@ -73,11 +73,14 @@ class AuthNotifier extends AsyncNotifier<User?> {
       return await repo.getCurrentUser();
     } on Object catch (e, st) {
       // A cold start that cannot reach the server is not the same as being
-      // signed out. The token is still on the device, so the app keeps the
-      // session and surfaces the failure as an error state instead of dumping
-      // the user on the login screen over a dropped connection.
-      AppLogger.w('auth cold start failed: $e');
-      debugStack(st);
+      // signed out. If a token is present but `/me` is unreachable, expose an
+      // error state; only a definitive authentication refusal means "no user".
+      if (e is! ApiException || !e.isAuthError) {
+        AppLogger.w('auth cold start failed: $e', e, st);
+        debugStack(st);
+        rethrow;
+      }
+      AppLogger.w('auth session is no longer valid: $e');
       return null;
     }
   }
@@ -263,6 +266,9 @@ class AuthNotifier extends AsyncNotifier<User?> {
 
 final authControllerProvider = AsyncNotifierProvider<AuthNotifier, User?>(
   AuthNotifier.new,
+  // Do not let Riverpod retry a failed cold start on its own schedule: the
+  // screen must show the error and the user decides when to retry.
+  retry: (retryCount, error) => null,
 );
 
 /// Whether the account needs its email address verified.

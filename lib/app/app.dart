@@ -19,9 +19,11 @@ import 'localization/app_languages.dart';
 import 'localization/locale_controller.dart';
 import 'providers.dart';
 import 'theme/appearance_controller.dart';
+
 import 'package:bisaasmobile/core/consent/consent_controller.dart';
 import 'package:bisaasmobile/core/consent/consent_gate.dart';
 import 'package:bisaasmobile/core/consent/consent_screens.dart';
+
 import 'force_update_screen.dart';
 import 'maintenance_screen.dart';
 import 'router/app_router.dart';
@@ -58,6 +60,8 @@ class _LoveMcqAppState extends ConsumerState<LoveMcqApp>
     _listenAuthForPushAndAnalytics();
     _listenForSessionLoss();
     _askForConsentOnce();
+    // Keep Firebase's own collection in sync with the persisted decision.
+    ref.read(analyticsConsentSyncProvider);
     _warmAppConfigAfterFirstFrame();
     // Consent-gated: the gate drops this until the user has decided.
     unawaited(ref.read(analyticsProvider).log(AnalyticsEvents.appOpen));
@@ -148,7 +152,10 @@ class _LoveMcqAppState extends ConsumerState<LoveMcqApp>
 
   void _listenDeepLinks() {
     try {
-      _deepLinkSub = ref.read(appLinksProvider).uriLinkStream.listen(
+      _deepLinkSub = ref
+          .read(appLinksProvider)
+          .uriLinkStream
+          .listen(
             _onDeepLink,
             onError: (Object e) => AppLogger.w('Deep link stream error: $e'),
           );
@@ -189,7 +196,10 @@ class _LoveMcqAppState extends ConsumerState<LoveMcqApp>
   void _listenAuthForPushAndAnalytics() {
     ref.listenManual(authControllerProvider, (previous, next) {
       final wasIn = previous?.value != null;
-      final isIn = next.value != null;
+      // A transient `/me` failure is an error, not a sign-out. Keep the
+      // previous session state so push/analytics do not tear down a session
+      // whose token is still on the device.
+      final isIn = next.hasError ? wasIn : next.value != null;
       if (wasIn == isIn) return;
       final analytics = ref.read(analyticsProvider);
       final push = ref.read(pushServiceProvider);
@@ -271,8 +281,14 @@ class _LoveMcqAppState extends ConsumerState<LoveMcqApp>
     // renders as tofu because the styles still ask for InstrumentSans.
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(appearanceProvider);
-    final light = AppTheme.forLocale(Brightness.light, languageCode: locale?.languageCode);
-    final dark = AppTheme.forLocale(Brightness.dark, languageCode: locale?.languageCode);
+    final light = AppTheme.forLocale(
+      Brightness.light,
+      languageCode: locale?.languageCode,
+    );
+    final dark = AppTheme.forLocale(
+      Brightness.dark,
+      languageCode: locale?.languageCode,
+    );
 
     return MaterialApp.router(
       title: title,

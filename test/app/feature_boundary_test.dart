@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Enforces the architecture rule that a feature's presentation code never
-/// imports a sibling feature directly.
+/// Enforces the architecture rule that one feature never imports a sibling
+/// feature directly.
 ///
 /// The root `AGENTS.md` says it plainly — "features/ never import each other
 /// directly — communicate via Riverpod providers or router" — but a rule in a
@@ -14,11 +14,11 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// The composition root (`lib/app/feature_bridges.dart` and `providers.dart`)
 /// and `lib/shared/` are the escape hatches: importing either is allowed, and
-/// deliberately not checked here. Only a *direct* import of `lib/features/B/**`
-/// from `lib/features/A/presentation/**` (A != B) is an offence.
+/// deliberately not checked here. Every layer of a feature is scanned, and both
+/// relative and `package:bisaasmobile/features/...` imports are resolved.
 void main() {
   late Directory libDir;
-  late List<File> presentationFiles;
+  late List<File> featureFiles;
 
   /// Documented exceptions. Keep this empty: every case found so far was
   /// resolvable through an app-level provider seam or a shared UI façade.
@@ -61,9 +61,17 @@ void main() {
       multiLine: true,
     ).allMatches(source)) {
       final target = m.group(1)!;
-      // package:/dart: are opaque to a relative path scan.
-      if (target.startsWith('package:') || target.startsWith('dart:')) continue;
-      final resolved = resolve(importerPath, target);
+      if (target.startsWith('dart:')) continue;
+      final String resolved;
+      if (target.startsWith('package:bisaasmobile/')) {
+        // Resolve the package form to its source path. Previously this was
+        // skipped, so a cross-feature import written as `package:` passed CI.
+        resolved = 'lib/${target.substring('package:bisaasmobile/'.length)}';
+      } else if (target.startsWith('package:')) {
+        continue;
+      } else {
+        resolved = resolve(importerPath, target);
+      }
       final to = featureOf(resolved);
       if (to == null || to == from) continue;
       final entry =
@@ -78,24 +86,23 @@ void main() {
     libDir = Directory('lib');
     expect(libDir.existsSync(), isTrue, reason: 'run from the package root');
 
-    presentationFiles = <File>[];
+    featureFiles = <File>[];
     for (final entity in libDir.listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final path = entity.path.replaceAll('\\', '/');
       if (!path.startsWith('lib/features/')) continue;
-      if (!path.contains('/presentation/')) continue;
       if (path.endsWith('.g.dart') || path.endsWith('.freezed.dart')) continue;
-      presentationFiles.add(entity);
+      featureFiles.add(entity);
     }
   });
 
-  test('the scan actually inspects presentation code', () {
+  test('the scan actually inspects all feature layers', () {
     // Guard against a broken path filter: an empty file list would make the
     // boundary test below vacuously pass.
     expect(
-      presentationFiles.length,
-      greaterThan(40),
-      reason: 'only found ${presentationFiles.length} presentation files',
+      featureFiles.length,
+      greaterThan(300),
+      reason: 'only found ${featureFiles.length} feature files',
     );
   });
 
@@ -121,16 +128,27 @@ void main() {
     );
   });
 
-  test('no presentation file imports another feature directly', () {
+  test('a package-form cross-feature import is reported', () {
+    expect(
+      violationsIn(
+        'lib/features/practice/presentation/screens/practice_session_screen.dart',
+        "import 'package:bisaasmobile/features/quiz/data/datasources/x.dart';\n",
+      ),
+      isNotEmpty,
+    );
+  });
+
+  test('no feature file imports another feature directly', () {
     final offenders = <String>[];
-    for (final file in presentationFiles) {
+    for (final file in featureFiles) {
       offenders.addAll(violationsIn(file.path, file.readAsStringSync()));
     }
 
     expect(
       offenders,
       isEmpty,
-      reason: 'A feature must not import a sibling feature directly. '
+      reason:
+          'A feature must not import a sibling feature directly. '
           'Expose the signal through lib/app/providers.dart (or the app-level '
           'feature_bridges.dart seam), route through go_router, or move '
           'genuinely shared UI into lib/shared/widgets/ instead:\n'

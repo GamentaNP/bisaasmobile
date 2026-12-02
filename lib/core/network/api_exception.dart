@@ -2,7 +2,7 @@
 /// `C:\laragon\www\bisaas\app\Http\Support\ApiErrorCode` + `MOBILE_API_INTEGRATION_GUIDE.md:91`.
 library;
 
-import '../../app/localization/l10n.dart';
+import '../localization/l10n.dart';
 
 /// Machine-readable codes are frozen per contract version — treat unknown as generic.
 enum ApiErrorCode {
@@ -18,12 +18,14 @@ enum ApiErrorCode {
   authRegistrationDisabled('AUTH_REGISTRATION_DISABLED'),
   unauthorized('UNAUTHORIZED'),
   forbidden('FORBIDDEN'),
+
   /// `TENANT_MISMATCH` — the `X-Tenant` assertion disagrees with the
   /// credential, or names an organization the user is not an active member of.
   /// Mirrors `App\Http\Support\ApiErrorCode::TenantMismatch` and
   /// `EnforceTenantScope`. The remedy is a fresh login, not a retry, so it is
   /// kept distinct from a bare `FORBIDDEN`.
   tenantMismatch('TENANT_MISMATCH'),
+
   /// `TENANT_INACTIVE` — the organization exists but is no longer active.
   tenantInactive('TENANT_INACTIVE'),
   validationError('VALIDATION_ERROR'),
@@ -49,6 +51,7 @@ enum ApiErrorCode {
   internalError('INTERNAL_ERROR'),
   serviceUnavailable('SERVICE_UNAVAILABLE'),
   upgradeRequired('UPGRADE_REQUIRED'),
+
   /// `ERASURE_REQUIRES_ACCOUNT` — an anonymous GDPR erasure was refused because
   /// the visitor profile is stitched to a real account, so the erasure belongs
   /// to the account-level flow. Mirrors `App\Http\Support\ApiErrorCode`.
@@ -59,9 +62,9 @@ enum ApiErrorCode {
   final String raw;
 
   static ApiErrorCode fromRaw(String? raw) => values.firstWhere(
-        (c) => c.raw == raw,
-        orElse: () => ApiErrorCode.unknown,
-      );
+    (c) => c.raw == raw,
+    orElse: () => ApiErrorCode.unknown,
+  );
 }
 
 /// Localized copy for a status the server did not explain in the body.
@@ -120,13 +123,15 @@ class ApiException implements Exception {
     return ApiException(
       statusCode: statusCode,
       code: ApiErrorCode.fromRaw(rawCode),
-      message: (err?['message'] as String?) ??
+      message:
+          (err?['message'] as String?) ??
           (body['message'] as String?) ??
           localizedCodeFallback(statusCode, ApiErrorCode.fromRaw(rawCode)),
       details: details,
-      requestId: requestId ??
+      requestId:
           (body['request_id'] as String?) ??
-          (err?['request_id'] as String?),
+          (err?['request_id'] as String?) ??
+          requestId,
     );
   }
 
@@ -154,7 +159,8 @@ class ApiException implements Exception {
   /// not reopen it, so the UI must not offer one ([isTenantMismatch] does).
   bool get isTenantInactive => code == ApiErrorCode.tenantInactive;
 
-  bool get isValidation => code == ApiErrorCode.validationError || statusCode == 422;
+  bool get isValidation =>
+      code == ApiErrorCode.validationError || statusCode == 422;
 
   /// The server answered `MAINTENANCE_MODE` — the mobile kill switch
   /// (`EnforceMobileKillSwitches`), not a transient outage. The UI can route

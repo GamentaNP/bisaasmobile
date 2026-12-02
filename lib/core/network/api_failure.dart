@@ -22,11 +22,9 @@ library;
 /// [ApiException] already carries the server's frozen `error.code`, the
 /// display-safe message, validation `details`, and the `X-Request-Id` needed
 /// for a support report.
-import '../../app/localization/l10n.dart';
-
-
 import 'package:dio/dio.dart';
 
+import '../localization/l10n.dart';
 import 'api_exception.dart';
 
 /// Converts a caught error into the canonical [ApiException].
@@ -45,14 +43,24 @@ ApiException toApiException(Object error) {
   if (error is ApiException) return error;
 
   if (error is DioException) {
+    // AuthInterceptor already built the canonical ApiException, including the
+    // server's `x-request-id`. Do not rebuild it from the request header: that
+    // discards the correlation id support and Crashlytics need.
+    final wrapped = error.error;
+    if (wrapped is ApiException) return wrapped;
+
     final status = error.response?.statusCode ?? 0;
     final body = error.response?.data;
+    final serverRequestId =
+        error.response?.headers.value('x-request-id') ??
+        _bodyRequestId(body) ??
+        error.requestOptions.headers['X-Request-Id'] as String?;
 
     if (body is Map<String, dynamic>) {
       return ApiException.fromJson(
         status == 0 ? 500 : status,
         body,
-        requestId: error.requestOptions.headers['X-Request-Id'] as String?,
+        requestId: serverRequestId,
       );
     }
 
@@ -63,13 +71,15 @@ ApiException toApiException(Object error) {
         statusCode: 0,
         code: ApiErrorCode.serviceUnavailable,
         message: _transportMessage(error),
+        requestId: serverRequestId,
       );
     }
 
     return ApiException(
       statusCode: status,
-      code: _codeForStatus(status),
+      code: apiErrorCodeForStatus(status),
       message: _statusMessage(status),
+      requestId: serverRequestId,
     );
   }
 
@@ -80,11 +90,23 @@ ApiException toApiException(Object error) {
   );
 }
 
+String? _bodyRequestId(Object? body) {
+  if (body is! Map) return null;
+  final top = body['request_id'];
+  if (top is String && top.isNotEmpty) return top;
+  final error = body['error'];
+  if (error is Map) {
+    final nested = error['request_id'];
+    if (nested is String && nested.isNotEmpty) return nested;
+  }
+  return null;
+}
+
 /// Maps an HTTP status to the closest frozen error code.
 ///
 /// Only used when the server did not send a JSON error body — a JSON body
 /// always wins because its `error.code` is the contract.
-ApiErrorCode _codeForStatus(int status) {
+ApiErrorCode apiErrorCodeForStatus(int status) {
   if (status == 401) return ApiErrorCode.authUnauthenticated;
   if (status == 403) return ApiErrorCode.forbidden;
   if (status == 404) return ApiErrorCode.notFound;
@@ -134,6 +156,5 @@ class ContractViolation implements Exception {
   final String? endpoint;
 
   @override
-  String toString() =>
-      'ContractViolation(${endpoint ?? '?'}): $message';
+  String toString() => 'ContractViolation(${endpoint ?? '?'}): $message';
 }

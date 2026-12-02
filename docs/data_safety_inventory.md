@@ -23,13 +23,16 @@ signal all leave the device before the user has chosen anything.
 | Does your app collect or share any of the required user data types? | **Yes** | see the table below |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | TLS 1.2+ on every API call, plus certificate pinning in release builds (`lib/core/network/certificate_pinning.dart`) |
 | Do you provide a way for users to request that their data is deleted? | **Yes** | In-app account deletion (Settings → Delete Account → `DELETE /api/v1/account`), in-app erasure of the anonymous visitor profile (`lib/features/privacy/presentation/privacy_data_screen.dart`, `DELETE /api/v1/visitor-data`), and a web deletion URL for users who cannot open the app (Play requires one). |
-| Is the data collected shared with third parties? | **Yes, limited** | Google Firebase — crash reporting (Crashlytics), opt-in analytics, push (FCM) and live battle lobbies (Realtime Database); Talsec freeRASP for the device-integrity verdict; the configured AI provider for tutor/calculator prompts. **No data is shared for advertising.** |
-| Is data collected used for tracking? | **No** | no advertising SDK, no cross-app tracking, `NSPrivacyTracking = false` |
+| Is the data collected shared with third parties? | **Yes, limited** | Google Firebase — crash reporting (Crashlytics), opt-in analytics, push (FCM) and live battle lobbies (Realtime Database); Talsec freeRASP for the device-integrity verdict; the configured AI provider for tutor/calculator prompts; Google AdMob for **optional rewarded ads** (only after marketing consent). |
+| Is data collected used for tracking? | **No cross-app tracking is declared** | `NSPrivacyTracking = false`. Google AdMob is present for rewarded ads; the Android advertising-id permissions are removed at manifest merge, and no ads are requested before marketing consent. |
 | Does the app collect the **Advertising ID**? | **No** | The advertising-id permissions that Firebase's measurement libraries merge in are removed at manifest-merge time (`tools:node="remove"` in `android/app/src/main/AndroidManifest.xml`). Without them the Firebase installation id is a random UUID rather than a value derived from the advertising id, so the app cannot identify a user across apps. See §3.3. |
 | Do you offer a way to opt out of analytics? | **Yes** | Settings → Privacy → Analytics, and the consent sheet on first launch |
 
-**Data is not sold, and it is not used for advertising or advertising
-attribution.** There is no ad SDK in the dependency tree.
+**Data is not sold.** Study content is never used for advertising or
+advertising attribution. The only ad SDK is `google_mobile_ads` (Google
+AdMob), used for the optional reward-video entry point; it is not initialised
+until the user grants marketing consent, and the Android advertising-id
+permissions are removed from the manifest.
 
 ---
 
@@ -40,7 +43,7 @@ attribution.** There is no ad SDK in the dependency tree.
 | Contact info — Email address | Yes | Yes | No | App functionality |
 | Identifiers — User ID | Yes | Yes | No | App functionality |
 | Identifiers — Device ID | Yes | Yes | No | App functionality |
-| Usage data — Product interaction | Yes (opt-in) | **Yes** — `AnalyticsService.setUserId` attaches the account id to events | Analytics |
+| Usage data — Product interaction | Yes (opt-in) | **Yes** — `AnalyticsService.setUser` attaches the account id when analytics consent is granted | Analytics |
 | Diagnostics — Crash data | Yes | Yes | No | App functionality |
 | Diagnostics — Other diagnostic data | Yes | Yes | No | App functionality |
 
@@ -61,7 +64,7 @@ just here, because Apple validates the manifest at upload.
 |---|---|---|---|
 | Email address | `POST /api/v1/auth/login`, `/auth/register` | Sign-in, account recovery | Contact info → Email address |
 | Password | Sent to the server and stored **only** as a hash server-side. The client never persists it — `TokenManager` stores the token, its expiry and the device name, nothing else | Authentication | Not collected (transient) |
-| Display name, profile picture, preferred language | `PUT /api/v1/me`, `POST /api/v1/me/avatar` | Profile | Personal info → User name; Photos (only if you pick one) |
+| Display name, profile picture, preferred language | `PATCH /api/v1/me`, `POST /api/v1/me/avatar` | Profile | Personal info → User name; Photos (only if you pick one) |
 | Referral code | `POST /api/v1/referrals/claim` | Rewards | Personal info → Other info (it is an identifier, not a purchase history) |
 
 ### 3.2 Learning activity — collected while you use the app
@@ -71,7 +74,7 @@ just here, because Apple validates the manifest at upload.
 | Quiz attempts, answers, score, time | `POST /api/v1/quiz/attempts/*`, `GET /api/v1/quiz/attempts/history` | Grading (server-authoritative), history, review |
 | Streaks, XP, coins, achievements, leaderboard position | `GET /api/v1/economy/*`, `/gamification/*` | Progression and rewards |
 | Battle records and answer timings | `POST /api/v1/battle/*` | Matchmaking and scoring |
-| Calculator history and saved calculations | `POST /api/v1/calculator/history` | History and sharing |
+| Calculator history and saved calculations | `POST /api/v1/{domain}/{slug}/calculate`, `GET /api/v1/{domain}/{slug}/history`, `POST /api/v1/calculator/permalinks`, and offline-queued `PUT /api/v1/calculation-snapshots` | History and sharing |
 | Library downloads, notes, bookmarks | `POST /api/v1/library/*` | Offline packs and study notes |
 | Course progress | `POST /api/v1/courses/*` | Progress tracking |
 | AI tutor conversations and calculator-assist prompts | `POST /api/v1/learning/tutor`, `POST /api/v1/ai/calculator-assist` | The feature you asked for |
@@ -90,9 +93,19 @@ breaking the product. It is deleted when you delete your account.
 | **App version, platform** | `1.0.2`, `android` / `ios` | `X-App-Version`, `X-Platform` — `install_identity_interceptor.dart:82` | Diagnostics |
 | **Device integrity band** | One of `clean`, `suspicious`, `compromised`. It is a **coarse band, not an identifier** — it says "this install shows a root/debugger signal", not which device it is. | `X-Device-Risk` on every request — `lib/core/network/device_risk_interceptor.dart:17` | Diagnostics → Other diagnostic data |
 | **Crash reports** | The exception, the stack trace, the app version, the device model, the OS version, the locale and the network type. | Firebase Crashlytics — `lib/core/analytics/crash_reporting.dart:25` | Diagnostics → Crash data |
-| **Analytics events** | The event *name* and a small parameter map. **No question content is ever included** — see the event list in `lib/core/analytics/analytics_service.dart:29`. Tied to a device identifier; `setUser` is never called, so no event carries a user id. | Firebase Analytics, behind the consent gate — `lib/core/consent/consent_gate.dart:33` | Usage data → Product interaction |
+| **Analytics events** | The event *name* and a small parameter map. **No question content is ever included** — see the event list in `lib/core/analytics/analytics_service.dart:29`. When analytics consent is granted, the account id is attached via `setUser`; revoking consent clears it and disables Firebase's automatic collection. | Firebase Analytics, behind the consent gate — `lib/core/consent/consent_gate.dart:33`, `lib/app/providers.dart` (`analyticsConsentSyncProvider`) | Usage data → Product interaction |
 
-### 3.4 Anonymous visitor profile — collected before you sign in
+### 3.4 Rewarded ads — only after marketing consent
+
+| Data | Exact form | Where it is produced |
+|---|---|---|
+| **Ad request** | The AdMob app id, rewarded unit id and the ad request itself. Google may collect device and interaction data under its own policy. | `lib/core/ads/ad_reward_service.dart`; entry point gated by `adEntryEnabledProvider` (`lib/app/ads_providers.dart`) on `ConsentCategory.marketing` |
+| **Reward claim** | The server-issued claim id; **no coin or reward is computed on the device** | `POST /api/v1/ads/reward/initiate`, `POST /api/v1/ads/reward/claim` with an `Idempotency-Key` |
+
+No ad request is made while marketing consent is unknown or refused. The
+Android advertising-id permissions are removed at manifest merge.
+
+### 3.5 Anonymous visitor profile — collected before you sign in
 
 | Data | Exact form | Where it is produced |
 |---|---|---|
@@ -111,8 +124,10 @@ account — at which point the account-level deletion applies instead.
 - It does **not** collect your contacts, SMS, call logs, photos or
   location. The photo library is read once, only when you tap "Change
   avatar", and only the image you pick is uploaded.
-- It does **not** use an advertising SDK, and there is no ad ID in the
-  manifest. `NSPrivacyTracking` is `false`.
+- It does **not** use an advertising identifier. The only ad SDK is
+  Google AdMob for optional rewarded videos, it is gated on marketing
+  consent, and the Android advertising-id permissions are removed. No ad ID
+  is present in the merged manifest. `NSPrivacyTracking` is `false`.
 - It does **not** sell or share personal information.
 - It does **not** include question content in analytics events.
 - It does **not** back up the app's data to the cloud. `allowBackup` is

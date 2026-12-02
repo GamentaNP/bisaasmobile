@@ -46,6 +46,23 @@ class ConsentGatedAnalytics {
     }
   }
 
+  /// Applies the consent decision to the underlying SDK itself.
+  ///
+  /// Manual events are already dropped by [isEnabled], but Firebase also emits
+  /// automatic events that never pass through this class. Collection is
+  /// therefore disabled at creation and enabled only here. Revoking consent
+  /// also clears the account id so events after revocation are not linked.
+  Future<void> applyConsent(bool granted) async {
+    final inner = _inner;
+    if (inner == null) return;
+    try {
+      await inner.setCollectionEnabled(granted);
+      if (!granted) await inner.setUser(null);
+    } catch (e) {
+      AppLogger.w('analytics consent apply failed: $e');
+    }
+  }
+
   Future<void> setUser(int? userId) async {
     if (!isEnabled) return;
     try {

@@ -72,11 +72,11 @@ transliterations as often as the Devanagari forms.
 | "Android 8.0 and up" | `minSdk = 26` in `android/app/build.gradle.kts:171`. (The copy said "Android 9" until 2026-11-04; it was wrong by one release.) |
 | "Light on battery and data" | A qualitative claim — reasonable for a Flutter client with a Drift cache, but it is not measured. Keep it. |
 | "Analytics are opt-in" | `lib/core/consent/consent_gate.dart` — every event is dropped unless consent is granted. |
-| "We never sell your information" | There is no advertising SDK in the dependency tree and no ad id in the manifest. |
+| "We never sell your information" | Data is not sold. Google AdMob serves optional rewarded videos only after marketing consent; there is no ad id in the merged manifest. |
 | "Your sign-in token is kept in the device's secure keystore, and the app's data is excluded from backups" | `flutter_secure_storage` + `android:allowBackup="false"` + `res/xml/backup_rules.xml` + `res/xml/data_extraction_rules.xml`. |
 | "no in-app purchases" | The store sells **cosmetic assets bought with in-app coins** — avatar frames, badges, themes, titles — priced in coins (`StoreAsset.priceCoins`), with a player-to-player trading market (`lib/features/store/domain/entities/store.dart:30`). There is **no real-money purchase**: no billing library is in the dependency tree. The earlier wording ("some study packs and AI usage are optional extras") was wrong on both counts and has been removed. |
 | "trade them with other students" | The market listing on the store screen — `MarketListing` (`lib/features/store/domain/entities/store.dart:67`). |
-| "Nepali, Hindi and English" | The **whole interface** is translated into all three - **1,360 messages per locale** (re-measured 2026-11-27), every screen, including the error messages a user reads when something fails. `test/app/localization_coverage_test.dart` asserts that the app contains no hardcoded user-facing string, so the promise cannot quietly narrow. The *question content* is localised separately by the server through `Accept-Language`. See `docs/localization.md`. |
+| "Nepali, Hindi and English" | The **whole interface** is translated into all three - **1,536 messages per locale** (re-measured 2026-12-02), every screen, including the error messages a user reads when something fails. `test/app/localization_coverage_test.dart` asserts that the app contains no hardcoded user-facing string, so the promise cannot quietly narrow. The *question content* is localised separately by the server through `Accept-Language`. See `docs/localization.md`. |
 
 ---
 

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-import '../../app/localization/l10n.dart';
+import '../localization/l10n.dart';
 import '../network/api_exception.dart';
 import '../network/api_failure.dart';
 import 'failures.dart';

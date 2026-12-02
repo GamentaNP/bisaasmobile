@@ -150,6 +150,9 @@ class AuthRepositoryImpl implements AuthRepository {
     await _tokenManager.clear();
     // The erased account's organization must not survive as a selection.
     await _tenantStore.clear();
+    if (DioClient.isInitialized) {
+      await DioClient.instance.clearResponseCache();
+    }
   }
 
   @override
@@ -202,8 +205,13 @@ class AuthRepositoryImpl implements AuthRepository {
     );
     // The server revoked every session for the account. If this device held
     // one, it is dead now — clear it so the guard does not keep a ghost
-    // session alive until the next 401 says so.
+    // session alive until the next 401 says so. The organization selection and
+    // the public-response cache belong to that session too.
     await _tokenManager.clear();
+    await _tenantStore.clear();
+    if (DioClient.isInitialized) {
+      await DioClient.instance.clearResponseCache();
+    }
   }
 
   @override

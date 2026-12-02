@@ -80,6 +80,7 @@ void main() {
     dio: dioWithAuth(api),
     connectivity: connectivity,
     currentTenant: () async => 42,
+    currentAccount: () async => 7,
   );
 
   Future<List<SyncQueueData>> rows() => db.select(db.syncQueue).get();
@@ -103,6 +104,7 @@ void main() {
         inputs: const <String, dynamic>{'weight_kg': 70},
         result: const <String, dynamic>{'bmi': 24.5},
         tenantId: 42,
+        accountId: 7,
       );
       final key = (await rows()).single.idempotencyKey!;
 
@@ -143,6 +145,7 @@ void main() {
         inputs: const <String, dynamic>{'a': 1},
         result: const <String, dynamic>{'b': 2},
         tenantId: 42,
+        accountId: 7,
       );
       final manager = managerFor(api);
 
@@ -171,6 +174,7 @@ void main() {
         inputs: const <String, dynamic>{'weight_kg': 70},
         result: const <String, dynamic>{'bmi': 24.5},
         tenantId: 42,
+        accountId: 7,
       );
 
       final dio = dioFor(api)
@@ -181,6 +185,7 @@ void main() {
         dio: dio,
         connectivity: connectivity,
         currentTenant: () async => 42,
+        currentAccount: () async => 7,
       );
 
       await manager.syncNow();
@@ -201,6 +206,7 @@ void main() {
         inputs: const <String, dynamic>{'a': 1},
         result: const <String, dynamic>{'b': 2},
         tenantId: 42,
+        accountId: 7,
       );
       final key = (await rows()).single.idempotencyKey!;
       final manager = managerFor(api);
@@ -248,6 +254,7 @@ void main() {
         inputs: const <String, dynamic>{'a': 1},
         result: const <String, dynamic>{'b': 2},
         tenantId: 42,
+        accountId: 7,
       );
       final key = (await rows()).single.idempotencyKey!;
 
@@ -281,6 +288,7 @@ void main() {
         inputs: const <String, dynamic>{'a': 1},
         result: const <String, dynamic>{'b': 2},
         tenantId: 42,
+        accountId: 7,
       );
       final key = (await rows()).single.idempotencyKey!;
       final manager = managerFor(api);
@@ -310,12 +318,14 @@ void main() {
         inputs: const <String, dynamic>{'a': 1},
         result: const <String, dynamic>{'b': 2},
         tenantId: 7,
+        accountId: 7,
       );
       final manager = SyncManager(
         queue: queue,
         dio: dioWithAuth(api),
         connectivity: connectivity,
         currentTenant: () async => 3,
+        currentAccount: () async => 7,
       );
 
       await manager.syncNow();
@@ -328,4 +338,124 @@ void main() {
       expect(await rows(), isEmpty);
     },
   );
+
+  group('account and workspace identity', () {
+    test(
+      'a row minted without a workspace replays for the same account',
+      () async {
+        final api = FakeApi(<String, FakeRoute>{})
+          ..on(
+            'PUT',
+            '/calculation-snapshots',
+            FakeRoute.ok(<String, dynamic>{'synced': 1}),
+          );
+
+        await queue.enqueueSnapshot(
+          domain: 'civil',
+          calculatorSlug: 'bmr',
+          inputs: const <String, dynamic>{'weight_kg': 70},
+          result: const <String, dynamic>{'bmi': 24.5},
+          accountId: 7,
+        );
+        final manager = SyncManager(
+          queue: queue,
+          dio: dioWithAuth(api),
+          connectivity: connectivity,
+          currentTenant: () async => null,
+          currentAccount: () async => 7,
+        );
+
+        await manager.syncNow();
+
+        expect(api.countOf('PUT', '/calculation-snapshots'), 1);
+        expect(api.headerOf(0, 'X-Tenant'), isNull);
+        expect(await rows(), isEmpty);
+      },
+    );
+
+    test(
+      'a row minted without a workspace replays under the selected one',
+      () async {
+        final api = FakeApi(<String, FakeRoute>{})
+          ..on(
+            'PUT',
+            '/calculation-snapshots',
+            FakeRoute.ok(<String, dynamic>{'synced': 1}),
+          );
+        when(() => storage.read(key: 'selected_tenant_id'))
+            .thenAnswer((_) async => '42');
+
+        await queue.enqueueSnapshot(
+          domain: 'civil',
+          calculatorSlug: 'bmr',
+          inputs: const <String, dynamic>{'weight_kg': 70},
+          result: const <String, dynamic>{'bmi': 24.5},
+          accountId: 7,
+        );
+        final dio = dioWithAuth(api)
+          ..interceptors.add(TenantInterceptor(TenantStore(storage: storage)));
+        final manager = SyncManager(
+          queue: queue,
+          dio: dio,
+          connectivity: connectivity,
+          currentTenant: () async => 42,
+          currentAccount: () async => 7,
+        );
+
+        await manager.syncNow();
+
+        expect(api.countOf('PUT', '/calculation-snapshots'), 1);
+        expect(api.headerOf(0, 'X-Tenant'), '42');
+      },
+    );
+
+    test('another account never inherits the previous account row', () async {
+      final api = FakeApi(<String, FakeRoute>{})
+        ..on(
+          'PUT',
+          '/calculation-snapshots',
+          FakeRoute.ok(<String, dynamic>{'synced': 1}),
+        );
+
+      await queue.enqueueSnapshot(
+        domain: 'civil',
+        inputs: const <String, dynamic>{'a': 1},
+        result: const <String, dynamic>{'b': 2},
+        tenantId: 42,
+        accountId: 8,
+      );
+      final manager = SyncManager(
+        queue: queue,
+        dio: dioWithAuth(api),
+        connectivity: connectivity,
+        currentTenant: () async => 42,
+        currentAccount: () async => 7,
+      );
+
+      await manager.syncNow();
+
+      expect(api.requests, isEmpty);
+      expect(await rows(), isEmpty);
+    });
+
+    test('a signed-out drain leaves the queue for its owner', () async {
+      await queue.enqueueSnapshot(
+        domain: 'civil',
+        inputs: const <String, dynamic>{'a': 1},
+        result: const <String, dynamic>{'b': 2},
+        accountId: 7,
+      );
+      final manager = SyncManager(
+        queue: queue,
+        dio: dioWithAuth(FakeApi(<String, FakeRoute>{})),
+        connectivity: connectivity,
+        currentTenant: () async => null,
+        currentAccount: () async => null,
+      );
+
+      await manager.syncNow();
+
+      expect(await rows(), hasLength(1));
+    });
+  });
 }

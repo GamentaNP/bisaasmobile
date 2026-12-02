@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../logging/app_logger.dart';
 import '../network/api_exception.dart';
-import '../../app/providers.dart';
+import '../network/dio_provider.dart';
 import '../storage/preferences.dart';
 import 'consent_state.dart';
 
@@ -55,7 +55,10 @@ class ConsentController extends AsyncNotifier<ConsentState> {
       marketing: marketing,
     );
     state = AsyncData(next);
-    await Preferences.instance.setString(_storageKey, jsonEncode(next.toStorage()));
+    await Preferences.instance.setString(
+      _storageKey,
+      jsonEncode(next.toStorage()),
+    );
     await _report(next);
   }
 
@@ -70,7 +73,10 @@ class ConsentController extends AsyncNotifier<ConsentState> {
       marketing: category != ConsentCategory.marketing && current.marketing,
     );
     state = AsyncData(next);
-    await Preferences.instance.setString(_storageKey, jsonEncode(next.toStorage()));
+    await Preferences.instance.setString(
+      _storageKey,
+      jsonEncode(next.toStorage()),
+    );
     await _report(next);
   }
 

@@ -110,7 +110,7 @@ deletion-URL work is to be done.
 2. Upload the AAB (CI builds it on `main`; `deploy_android.yml` does the
    same on a `v*` tag). Signing uses the upload keystore; Play App Signing
    re-signs it — that is the app-signing fingerprint from step 1.4.
-3. Data safety + content rating + ads declaration ("no ads").
+3. Data safety + content rating + ads declaration (optional rewarded Google AdMob; no ad ID in the merged manifest).
 4. Internal testing track → closed → production.
 5. Account-deletion URL was mandatory for apps with accounts: Play required a
    **web** URL even though deletion works in-app
@@ -118,8 +118,8 @@ deletion-URL work is to be done.
 
 ## Verified facts about the internal test build
 
-- Host suite green in CI: 147 test files, 1,328 declarations; coverage floor
-  55% enforced; `flutter analyze` clean.
+- Host suite green: 169 test files, 1,531 declarations (measured 2026-12-02);
+  coverage floor 55% enforced; `flutter analyze` clean.
 - Device tests: 10 declarations in `device_tests/integration_test/device_smoke_test.dart`
   — 9 run by default on an emulator (API 28 and 30) in CI, including the
   tenant-selection secure-storage round trip; 1 is gated behind `RUN_LIVE_TESTS`.
@@ -131,7 +131,7 @@ deletion-URL work is to be done.
   shipping ABIs bundled.
 - Security gate in CI: gitleaks, OSV dependency scan, and an artifact scan
   that unpacks the real APK and fails on forbidden content.
-- Trilingual UI: 1,360 messages × en/ne/hi, coverage + consistency audits in
+- Trilingual UI: 1,536 messages × en/ne/hi, coverage + consistency audits in
   CI.
 - App Links: fingerprints are stored in Admin → Settings → Mobile App Settings
   and served by the Laravel route; no static identity file exists or may be
@@ -147,7 +147,7 @@ launch.
 |---|---|
 | Operating entity + governing law in the terms | Historical store-plan item, **moot for store submission** (no store). The terms currently assert Nepal law; no decision beyond the permanent no-store directive is recorded here. |
 | Free-forever vs subscriptions | **SETTLED: no billing library and no IAP.** Coins are earned, not bought; server subscription state is display-only. The old "reintroducing paid tiers is a product + compliance change" framing treated an option that is now off the table. |
-| Offline answering | **SETTLED: read-cache only.** The write outbox stays deliberately unwired because grading is server-authoritative. See [PROJECT_STATE.md](PROJECT_STATE.md) §5 C1. |
+| Offline answering | **SETTLED: quiz answering is read-cache only** because grading is server-authoritative. The **calculator-snapshot outbox is live** (account + tenant bound, drained to `PUT /api/v1/calculation-snapshots`). See [PROJECT_STATE.md](PROJECT_STATE.md) §4 invariant 10 and §5 C1/C2. |
 | Sentry | **Current truth:** `sentry_flutter` is bundled but no `SENTRY_DSN` is configured, so **it sends nothing** — no crash data is transmitted. That is the data-safety implication recorded in [data_safety_inventory.md](data_safety_inventory.md); no configure-or-drop decision is pending. |
 
 Items C3 (iOS `IOS_TEAM_ID`) and C4 (social sign-in IDs) in

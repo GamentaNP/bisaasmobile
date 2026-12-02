@@ -11,7 +11,7 @@ plugins {
 // Firebase google-services plugin (declared in settings.gradle.kts). Applied
 // ONLY when google-services.json exists so dev builds work before Firebase
 // console setup. Adding the JSON next to this file activates FCM,
-// Crashlytics, Analytics and Remote Config automatically.
+// Crashlytics, Analytics and FCM automatically. Remote Config is not used.
 // See docs/FIREBASE_SETUP.md.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
@@ -131,7 +131,9 @@ val usablePins = listOf("CERT_PIN_1", "CERT_PIN_2", "CERT_PIN_3")
     .filter { isUsablePin(it) }
 
 val pinsMissing = when {
-    productionEnv != "prod" -> emptyList()
+    // Any release artifact is the one users run. A release with the default
+    // dev flavor (and API_HOST pointed at production) must be refused too.
+    !buildingRelease && productionEnv != "prod" -> emptyList()
     usablePins.isEmpty() -> listOf(
         "no usable certificate pin was passed. Pass at least CERT_PIN_1 " +
             "via --dart-define-from-file=dart_defines/production.json."
@@ -152,32 +154,12 @@ android {
 
     defaultConfig {
         applicationId = "com.beardbishwo.lovemcq"
-        // Master plan 1.3 named Android 10 (API 29) as the floor. Security plan
-        // W2.6 then *raised* it to 29 and retired the CPH1909 (API 27) device.
-        //
-        // REVISED 2026-09-27: floor lowered back to API 28 (Android 9) on the
-        // founder's decision. Rationale — distribution, not capability:
-        //   * The Loksewa / PSC candidate base in Nepal skews hard to budget
-        //     handsets. The Redmi 6A (Android 9, API 28) is the single most
-        //     common device class in that market, and API 28 still covers the
-        //     overwhelming majority of active Android installs. API 29 buys no
-        //     capability this app uses: the runtime surface we rely on
-        //     (notification channels, scoped storage via the plugin layer,
-        //     FCM) is satisfied at 28, and Google Play accepts a 28 floor.
-        //   * Real-device QA is now possible on the connected test phone,
-        //     which is API 28. Keeping 29 meant the team's only physical
-        //     device could never install the app, so no on-device verification
-        //     could happen at all.
-        // Trade-off accepted: API 26/27 are out of support and receive no OS
-        // security patches. Nothing in the client depends on a 29-only API, and
-        // the app performs no local grading or key storage that the platform
-        // would harden for us — grading is server-authoritative and the PAT
-        // lives in flutter_secure_storage's EncryptedSharedPreferences.
-        // 26 (Android 8.0) is the floor the whole dependency stack actually
-        // supports: the strictest plugin in the tree (flutter_local_notifications
-        // 22) requires API 24, Firebase's artifacts require 23 — so 8.0/8.1
-        // handsets, the cheapest ones still circulating in Nepal and India,
-        // stay installable. Revisit upward only when a plugin forces it.
+        // API 26 (Android 8.0) has been the floor since 2026-10-24. Distribution
+        // drives it: the Loksewa / PSC base in Nepal and India still includes
+        // 8.0/8.1 handsets. The strictest plugin (flutter_local_notifications
+        // 22) requires API 24 and Firebase's artifacts require 23, so nothing
+        // in the stack forces a higher floor. Revisit upward only when a plugin
+        // forces it.
         minSdk = 26
         targetSdk = 36
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -265,8 +247,8 @@ android {
             // user's phone.
             if (buildingRelease && pinsMissing.isNotEmpty()) {
                 throw GradleException(
-                    "Certificate pinning is not configured for this production " +
-                        "release, so the build is refused.\n" +
+                    "Certificate pinning is not configured for this release " +
+                        "build, so the build is refused.\n" +
                         pinsMissing.joinToString("\n") { "  - $it" } +
                         "\n\nThe runtime guard in " +
                         "lib/core/network/certificate_pinning.dart would " +

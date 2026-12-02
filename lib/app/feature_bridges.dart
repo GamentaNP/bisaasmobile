@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // Imports used by the action seams below.
 import '../features/auth/presentation/controllers/auth_controller.dart';
 import '../features/profile/presentation/controllers/profile_skills_controller.dart';
+import 'providers.dart' show pushServiceProvider;
 
 // ── Read-model seams ───────────────────────────────────────────────────────
 // Screens watch these exactly as before; only the import path changes.
@@ -40,8 +41,12 @@ export '../features/home/presentation/controllers/home_controller.dart'
     show homeControllerProvider;
 export '../features/quiz/data/datasources/content_quiz_remote_data_source.dart'
     show contentQuizRemoteDataSourceProvider;
+export '../features/quiz/data/providers/quiz_catalog_providers.dart'
+    show attemptReviewProvider;
 export '../features/quiz/domain/entities/content_quiz.dart'
     show ContentQuiz, ContentQuizScope, GenerationStatus;
+export '../features/quiz/domain/entities/quiz_catalog.dart'
+    show AttemptReview, AttemptReviewEntry;
 export '../features/tutor/presentation/controllers/tutor_controller.dart'
     show tutorWeakAreasProvider;
 
@@ -56,8 +61,16 @@ final signOutActionProvider = Provider<Future<void> Function()>((ref) {
 });
 
 /// Store-policy account deletion: `DELETE /api/v1/account`.
+///
+/// The push token is unregistered **before** the credential is cleared: the
+/// device-token route is authenticated, and doing it after would answer 401 and
+/// leave the server row behind. Mirrors `AuthNotifier.logout`.
 final deleteAccountActionProvider = Provider<Future<void> Function()>((ref) {
-  return () => ref.read(authRepositoryProvider).deleteAccount();
+  return () async {
+    final push = ref.read(pushServiceProvider);
+    if (push != null) await push.unregisterToken();
+    await ref.read(authRepositoryProvider).deleteAccount();
+  };
 });
 
 /// Best-effort `PATCH /me/locale` so the choice survives a reinstall.

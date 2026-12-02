@@ -12,8 +12,10 @@ void main() {
     required int daysRemaining,
     required DateTime Function() now,
     bool disableAnimations = false,
+    Locale? locale,
   }) {
     return localizedApp(
+      locale: locale,
       child: MediaQuery(
         data: MediaQueryData(disableAnimations: disableAnimations),
         child: FlipCountdown(
@@ -24,6 +26,23 @@ void main() {
       ),
     );
   }
+
+  testWidgets('unit labels follow the active locale', (tester) async {
+    await tester.pumpWidget(
+      host(
+        targetDate: start.add(const Duration(days: 1)).toIso8601String(),
+        daysRemaining: 1,
+        now: () => start,
+        locale: const Locale('ne'),
+      ),
+    );
+
+    expect(find.text('दिन'), findsOneWidget);
+    expect(find.text('घण्टा'), findsOneWidget);
+    expect(find.text('मिनेट'), findsOneWidget);
+    expect(find.text('सेकेन्ड'), findsOneWidget);
+    expect(find.text('DAYS'), findsNothing);
+  });
 
   testWidgets('flips a digit when the clock advances', (tester) async {
     var now = start;

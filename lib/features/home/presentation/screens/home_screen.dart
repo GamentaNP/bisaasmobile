@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../app/feature_bridges.dart';
 import '../../../../app/providers.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -31,7 +32,9 @@ class HomeScreen extends ConsumerWidget {
     final dashboardState = ref.watch(homeControllerProvider);
 
     final user = userState.value;
-    final name = user != null && user.name.isNotEmpty ? user.name : 'Engineer';
+    final name = user != null && user.name.isNotEmpty
+        ? user.name
+        : l10n.homeGreetingFallback;
 
     // Stop nudging a user who has already done the daily. `cancelDaily()` was
     // written but never reachable — bootstrap built its notification service as
@@ -42,7 +45,9 @@ class HomeScreen extends ConsumerWidget {
       final wasDone = prev?.value?.isDailyCompleted ?? false;
       if (!done || wasDone) return;
       unawaited(
-        ref.read(localNotificationServiceProvider).cancelDaily().catchError((Object e) {
+        ref.read(localNotificationServiceProvider).cancelDaily().catchError((
+          Object e,
+        ) {
           AppLogger.i('cancelDaily failed (ignored): $e');
         }),
       );
@@ -191,7 +196,9 @@ class HomeScreen extends ConsumerWidget {
     // holds 32 civil calculators, so the badge overstated the product.
     final catalog = ref.watch(calculatorCatalogProvider);
     final total = catalog.value?.totalCalculators ?? 0;
-    final calcTitle = total > 0 ? l10n.homeCalculatorsCount(total) : l10n.calculators;
+    final calcTitle = total > 0
+        ? l10n.homeCalculatorsCount(total)
+        : l10n.calculators;
     final actions = [
       {
         'title': l10n.homeExplorePracticeTitle,
@@ -285,7 +292,9 @@ class HomeScreen extends ConsumerWidget {
                   Text(
                     item['title']! as String,
                     style: const TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 14),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -376,7 +385,11 @@ class _RewardsEntryCard extends ConsumerWidget {
       onTap: () => context.go('/rewards'),
       child: Row(
         children: [
-          const Icon(Icons.card_giftcard_rounded, size: 20, color: AppColors.streakOrange),
+          const Icon(
+            Icons.card_giftcard_rounded,
+            size: 20,
+            color: AppColors.streakOrange,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -389,7 +402,10 @@ class _RewardsEntryCard extends ConsumerWidget {
               ),
               style: AppTypography.titleSmall.copyWith(
                 fontWeight: FontWeight.w700,
-                color: checkIn.maybeWhen(data: (d) => d.canClaim ? AppColors.correctGreen : null, orElse: () => null),
+                color: checkIn.maybeWhen(
+                  data: (d) => d.canClaim ? AppColors.correctGreen : null,
+                  orElse: () => null,
+                ),
               ),
             ),
           ),
@@ -419,10 +435,17 @@ class _MissionsEntryCard extends ConsumerWidget {
         onTap: () => context.go('/game/missions'),
         child: Row(
           children: [
-            Icon(Icons.flag_outlined, size: 20, color: AppColors.textTertiaryLight),
+            Icon(
+              Icons.flag_outlined,
+              size: 20,
+              color: AppColors.textTertiaryLight,
+            ),
             SizedBox(width: 10),
             Expanded(
-              child: Text(l10n.homeMissionsUnavailable, style: TextStyle(fontSize: 13)),
+              child: Text(
+                l10n.homeMissionsUnavailable,
+                style: TextStyle(fontSize: 13),
+              ),
             ),
             Icon(Icons.chevron_right_rounded, size: 20),
           ],
@@ -436,9 +459,13 @@ class _MissionsEntryCard extends ConsumerWidget {
           child: Row(
             children: [
               Icon(
-                claimable > 0 ? Icons.card_giftcard_rounded : Icons.flag_outlined,
+                claimable > 0
+                    ? Icons.card_giftcard_rounded
+                    : Icons.flag_outlined,
                 size: 20,
-                color: claimable > 0 ? AppColors.correctGreen : AppColors.textTertiaryLight,
+                color: claimable > 0
+                    ? AppColors.correctGreen
+                    : AppColors.textTertiaryLight,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -475,7 +502,11 @@ class _WorldsEntryCard extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            const Icon(Icons.public_off_rounded, size: 24, color: AppColors.textTertiaryLight),
+            const Icon(
+              Icons.public_off_rounded,
+              size: 24,
+              color: AppColors.textTertiaryLight,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -496,12 +527,19 @@ class _WorldsEntryCard extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Icon(Icons.public_rounded, size: 24, color: AppColors.textTertiaryLight),
+                Icon(
+                  Icons.public_rounded,
+                  size: 24,
+                  color: AppColors.textTertiaryLight,
+                ),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     l10n.homeWorldsEmpty,
-                    style: TextStyle(fontSize: 13, color: AppColors.textTertiaryLight),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textTertiaryLight,
+                    ),
                   ),
                 ),
               ],
@@ -509,13 +547,18 @@ class _WorldsEntryCard extends ConsumerWidget {
           );
         }
 
-        final totalStars = worlds.fold<int>(0, (sum, w) => sum + w.totalStarsEarned);
+        final totalStars = worlds.fold<int>(
+          0,
+          (sum, w) => sum + w.totalStarsEarned,
+        );
         final maxStars = worlds.fold<int>(0, (sum, w) => sum + w.totalMaxStars);
         final next = worlds.firstWhere(
           (w) => w.isUnlocked,
           orElse: () => worlds.first,
         );
-        final overall = maxStars > 0 ? (totalStars / maxStars).clamp(0.0, 1.0) : 0.0;
+        final overall = maxStars > 0
+            ? (totalStars / maxStars).clamp(0.0, 1.0)
+            : 0.0;
 
         return ChunkyCard(
           padding: const EdgeInsets.all(16),
@@ -525,22 +568,34 @@ class _WorldsEntryCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.public_rounded, size: 22, color: AppColors.brand),
+                  const Icon(
+                    Icons.public_rounded,
+                    size: 22,
+                    color: AppColors.brand,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       l10n.homeYourWorlds,
-                      style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700),
+                      style: AppTypography.titleMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   Text(
                     '$totalStars / $maxStars ⭐',
-                    style: AppTypography.titleSmall.copyWith(color: AppColors.xpGold),
+                    style: AppTypography.titleSmall.copyWith(
+                      color: AppColors.xpGold,
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              ChunkyProgressBar(value: overall, color: AppColors.xpGold, height: 10),
+              ChunkyProgressBar(
+                value: overall,
+                color: AppColors.xpGold,
+                height: 10,
+              ),
               const SizedBox(height: 10),
               Text(
                 l10n.homeContinue(next.name),
@@ -571,7 +626,11 @@ class _OfflineStreakCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off_rounded, size: 26, color: AppColors.textTertiaryLight),
+          const Icon(
+            Icons.cloud_off_rounded,
+            size: 26,
+            color: AppColors.textTertiaryLight,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -579,19 +638,25 @@ class _OfflineStreakCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.homeDashboardLoadError,
-                  style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w700),
+                  style: AppTypography.titleSmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   l10n.homeDashboardEmpty,
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.textTertiaryLight),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textTertiaryLight,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   error,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.textTertiaryLight),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textTertiaryLight,
+                  ),
                 ),
               ],
             ),
@@ -642,37 +707,41 @@ class _DailyStreakCard extends StatelessWidget {
     final gradient = isDailyCompleted
         ? AppColors.brandGradient
         : streakDays > 0
-            ? AppColors.streakGradient
-            : AppColors.infoGradient;
+        ? AppColors.streakGradient
+        : AppColors.infoGradient;
 
     // Copy is derived from real state only. When no daily quiz is scheduled we
     // say so — we never imply a quiz exists.
-    final (tag, title, desc) = switch ((isDailyCompleted, isScheduled, streakDays)) {
+    final (tag, title, desc) = switch ((
+      isDailyCompleted,
+      isScheduled,
+      streakDays,
+    )) {
       (true, _, _) => (
-          'DONE FOR TODAY',
-          'Streak safe · $streakDays🔥',
-          'Come back tomorrow to keep it going',
-        ),
+        'DONE FOR TODAY',
+        'Streak safe · $streakDays🔥',
+        'Come back tomorrow to keep it going',
+      ),
       (false, true, 0) => (
-          'DAILY QUIZ READY',
-          'Play today’s daily quiz',
-          _scheduleDetail,
-        ),
+        'DAILY QUIZ READY',
+        'Play today’s daily quiz',
+        _scheduleDetail,
+      ),
       (false, true, _) => (
-          'STREAK AT RISK',
-          'Keep your $streakDays-day streak alive',
-          _scheduleDetail,
-        ),
+        'STREAK AT RISK',
+        'Keep your $streakDays-day streak alive',
+        _scheduleDetail,
+      ),
       (false, false, 0) => (
-          'START YOUR STREAK',
-          'Play 1 quiz to start',
-          'No daily quiz is scheduled today — any quiz counts',
-        ),
+        'START YOUR STREAK',
+        'Play 1 quiz to start',
+        'No daily quiz is scheduled today — any quiz counts',
+      ),
       (false, false, _) => (
-          'STREAK AT RISK',
-          'Keep your $streakDays-day streak alive',
-          'No daily quiz today — play any quiz to keep it',
-        ),
+        'STREAK AT RISK',
+        'Keep your $streakDays-day streak alive',
+        'No daily quiz today — play any quiz to keep it',
+      ),
     };
 
     return Material(
@@ -729,8 +798,8 @@ class _DailyStreakCard extends StatelessWidget {
                   isDailyCompleted
                       ? Icons.check_circle
                       : streakDays > 0
-                          ? Icons.local_fire_department
-                          : Icons.flag,
+                      ? Icons.local_fire_department
+                      : Icons.flag,
                   size: 48,
                   color: Colors.white,
                 ),
@@ -788,8 +857,9 @@ class _ModeCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: AppTypography.titleMedium
-                            .copyWith(color: Colors.white),
+                        style: AppTypography.titleMedium.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
                       Text(
                         sub,
@@ -819,9 +889,7 @@ class _ShimmerCard extends StatelessWidget {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest
+        color: Theme.of(context).colorScheme.surfaceContainerHighest
             .withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(16),
       ),

@@ -1,6 +1,6 @@
 # Project state — the client, measured
 
-**Counts re-measured 2026-11-27.** Every number here was read from the tree
+**Counts re-measured 2026-12-02.** Every number here was read from the tree
 or from CI, not carried forward from an earlier note; the server-contract
 facts were last verified 2026-11-04. Anything that is a plan rather than a
 fact lives in [LAUNCH_READINESS.md](LAUNCH_READINESS.md) — its store section is
@@ -15,8 +15,8 @@ and are retired.
 2026-12-02 — not open work):** no store publication ever, unless the founder
 reverses the 2026-09-11 PERMANENT directive in writing; offline quiz answering
 is read-cache only, while the calculator-snapshot outbox is live and
-tenant-bound (the former "outbox unwired" decision was reversed in writing for
-that one producer — see §4 invariant 10 and §5 C1/C2); no billing library and
+account + tenant bound (the former "outbox unwired" decision was reversed in
+writing for that one producer — see §4 invariant 10 and §5 C1/C2); no billing library and
 no IAP — coins are earned and server subscription state is display-only;
 `sentry_flutter` has no DSN and therefore sends nothing.
 
@@ -43,13 +43,13 @@ not bought.
 | Host test files | not pinned — active feature work; re-measure | `Get-ChildItem -Recurse -File test -Filter *_test.dart \| Measure-Object` |
 | Host test declarations | not pinned — active feature work; re-measure | `grep -rhoE '^\s*(test\|testWidgets)\(' test \| wc -l` |
 | Device smoke tests | 10 declarations (9 default + 1 live-only) | `device_tests/integration_test/device_smoke_test.dart` |
-| Translations | 1,360 messages × en/ne/hi | `python tool/generate_arb.py` (writes all three ARBs from one table; count non-`@` keys) |
+| Translations | 1,536 messages × en/ne/hi | `python tool/generate_arb.py` (writes all three ARBs from one table; count non-`@` keys) |
 | App version | `1.0.2+2` | `pubspec.yaml` |
-| SDK floor / target | minSdk 26 (Android 8.0) / targetSdk 36 / compileSdk 37 | `android/app/build.gradle.kts:134-172` |
+| SDK floor / target | minSdk 26 (Android 8.0) / targetSdk 36 / compileSdk 37 | `android/app/build.gradle.kts:144,181-182` |
 | Release AAB | built by CI on `main`, upload-key signed (size not pinned here); internal test build, not a submission candidate | `flutter build appbundle --release …` |
 | Coverage floor | 55% (CI-enforced), roadmap target 70% | `scripts/coverage_check.dart` |
 
-Thirteen keys per locale are byte-identical to English on purpose — unit
+Fourteen keys per locale are byte-identical to English on purpose — unit
 symbols, brand names, format tokens and a sample URL (`%`, `XP`, `★`,
 `LoveMCQ`, `https://api.example.com/v1`). The translation audit treats those
 as correct, not as gaps.
@@ -104,10 +104,11 @@ referrals, share, profile/settings, trilingual UI.
     live** (`core/sync/`). No quiz answer or attempt is ever queued — grading
     is server-authoritative. The one producer is `CalculatorRepositoryImpl`,
     which enqueues a snapshot per calculation; `SyncManager` drains it. Rows
-    capture the tenant at enqueue; a null-tenant row or one minted under
-    another tenant is dropped at drain, never replayed under the current
-    credential. Reversal of the earlier "outbox unwired" decision recorded
-    2026-12-02; it covers calculator snapshots only. See §5 C1/C2.
+    capture the account **and** the selected tenant at enqueue. A row minted by
+    another account, or under another tenant, is dropped at drain; a null
+    tenant is legitimate (the user had not chosen a workspace) and replays only
+    for the same account. Reversal of the earlier "outbox unwired" decision
+    recorded 2026-12-02; it covers calculator snapshots only. See §5 C1/C2.
 
 ## 5. Tracked client items (C1–C6) — current standing
 
@@ -120,8 +121,8 @@ known constraints.
 
 | # | Item | Status / owner | Fact and current standing |
 |---|---|---|---|
-| C1 | Offline **answering** (write outbox) | **Settled (founder/lead) — not open** | **SETTLED: read-cache only.** `SyncQueueService` is built and tested but nothing enqueues, by decision: grading is server-authoritative, so a replayed answer would be a lie. `test/core/storage/unwired_tables_test.dart` pins the invariant. Do not wire `.enqueue()`. |
-| C2 | Sync queue tenant binding | Client (settled 2026-11-26) | Queued rows carry a tenant id (`lib/core/sync/sync_queue.dart:47,121`) and a mismatched row is dropped at drain rather than replayed cross-tenant (`lib/core/sync/sync_manager.dart:60-63`). With C1 settled as read-cache only this stays **latent, not active work**, but the binding itself is in place. |
+| C1 | Offline **quiz answering** (write outbox) | **Settled (founder/lead) — not open** | **SETTLED: read-cache only for quiz answers.** No answer or attempt is ever queued; grading is server-authoritative. The calculator-snapshot outbox is the one exception and is live (invariant 10). `test/core/storage/unwired_tables_test.dart` pins exactly one producer (`CalculatorRepositoryImpl`). |
+| C2 | Sync queue identity binding | Client (settled 2026-11-26; account binding 2026-12-02) | Queued rows carry an account and a nullable tenant (`lib/core/sync/sync_queue.dart:78-79,136`). The drain drops another account's row, and a row minted under another tenant (`lib/core/sync/sync_manager.dart:72-90`). A null tenant replays only for the same account; it is a real state, not a producer bug. |
 | C3 | iOS `IOS_TEAM_ID` is a placeholder | Founder | `dart_defines/production.json` still holds `__REPLACE_WITH_APPLE_TEAM_ID__`; the App ID also needs the Sign in with Apple capability. **Moot for store submission; may still be needed for on-device testing** (no App Store publication under the 2026-09-11 directive). Not a launch blocker. |
 | C4 | Social sign-in IDs absent | Founder | `GOOGLE_CLIENT_ID`, `GOOGLE_SERVER_CLIENT_ID`, `APPLE_CLIENT_ID`, `APPLE_REDIRECT_URI` are not in the production defines, so those buttons are correctly hidden. Without the *server* client id the SDK issues no id_token. **Moot for store submission; may still be needed for on-device testing.** Not a launch blocker. |
 | C5 | TalkBack on API 26–33 | Upstream engine | Flutter 3.47.2's accessibility bridge references an API-34 type and disables itself on older releases. The app runs; screen-reader support starts at API 34. Documented, not fixable here. |

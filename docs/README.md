@@ -26,8 +26,10 @@ recorded here so no index entry reads them as pending tasks:
   store-submission, ASO, Play Console, store-screenshot, iOS-Team-ID-for-
   submission and "ready for Play upload" language in surviving docs is
   **historical**, not current work.
-- **Offline = read-cache only.** The write outbox stays deliberately unwired
-  because grading is server-authoritative. Settled, not an open task.
+- **Offline quiz answering = read-cache only.** Grading is server-authoritative,
+  so no answer is ever queued. The **calculator-snapshot outbox is live**
+  (account + tenant bound, drained to `PUT /api/v1/calculation-snapshots`);
+  this is the only write queue. Settled, not an open task.
 - **No billing library and no IAP.** Coins are earned, not bought; server
   subscription state is display-only. Settled.
 - **Sentry sends nothing.** `sentry_flutter` is bundled but no `SENTRY_DSN` is

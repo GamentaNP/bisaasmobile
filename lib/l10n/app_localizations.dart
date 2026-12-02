@@ -9101,6 +9101,42 @@ abstract class AppLocalizations {
   /// **'Target Cutoff Time (HH:MM)'**
   String get eiceTargetTimeLabel;
 
+  /// No description provided for @eiceTargetTimeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 24-hour time (HH:MM)'**
+  String get eiceTargetTimeInvalid;
+
+  /// No description provided for @homeGreetingFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Learner'**
+  String get homeGreetingFallback;
+
+  /// No description provided for @countdownDays.
+  ///
+  /// In en, this message translates to:
+  /// **'DAYS'**
+  String get countdownDays;
+
+  /// No description provided for @countdownHours.
+  ///
+  /// In en, this message translates to:
+  /// **'HRS'**
+  String get countdownHours;
+
+  /// No description provided for @countdownMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'MIN'**
+  String get countdownMinutes;
+
+  /// No description provided for @countdownSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'SEC'**
+  String get countdownSeconds;
+
   /// No description provided for @eiceRequiredQuestionsLabel.
   ///
   /// In en, this message translates to:

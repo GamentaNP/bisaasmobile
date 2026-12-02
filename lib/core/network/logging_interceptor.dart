@@ -19,9 +19,13 @@ class AppLoggingInterceptor extends Interceptor {
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
     if (kDebugMode) {
-      final id = response.headers.value('x-request-id') ??
+      final id =
+          response.headers.value('x-request-id') ??
           response.requestOptions.headers['X-Request-Id'];
       final limit = response.headers.value('x-ratelimit-remaining');
       AppLogger.d(
@@ -34,7 +38,8 @@ class AppLoggingInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    final id = err.response?.headers.value('x-request-id') ??
+    final id =
+        err.response?.headers.value('x-request-id') ??
         err.requestOptions.headers['X-Request-Id'];
     if (kDebugMode) {
       AppLogger.w(
@@ -44,7 +49,15 @@ class AppLoggingInterceptor extends Interceptor {
     } else {
       // In release only status + request id: URIs carry user-controlled
       // query values (search terms, ids) and exception text can carry PII.
-      final path = err.requestOptions.uri.replace(query: '').toString();
+      // The device-token path is an install credential, not an id: redact it
+      // even though it is a path rather than a query value.
+      final path = err.requestOptions.uri
+          .replace(query: '')
+          .toString()
+          .replaceAll(
+            RegExp('/device-tokens/[^/]+'),
+            '/device-tokens/<redacted>',
+          );
       AppLogger.w('<-- ERR ${err.response?.statusCode} $path id=$id');
       // One bounded, structured breadcrumb per failed request: enough to see
       // 429/backoff impact without logging paths with user query values.

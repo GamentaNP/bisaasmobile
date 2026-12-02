@@ -11,7 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/ads/ad_reward_result.dart';
-import '../../core/ads/ads_providers.dart';
+import '../../app/ads_providers.dart';
 import '../../app/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -34,7 +34,9 @@ class _WatchToEarnButtonState extends ConsumerState<WatchToEarnButton> {
     final key = _claimKey!;
     setState(() => _busy = true);
 
-    final result = await ref.read(adRewardFlowProvider).run(
+    final result = await ref
+        .read(adRewardFlowProvider)
+        .run(
           claimIdempotencyKey: key,
         );
     if (!mounted) return;

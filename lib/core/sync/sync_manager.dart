@@ -14,10 +14,12 @@ class SyncManager {
     required Dio dio,
     required ConnectivityService connectivity,
     Future<int?> Function()? currentTenant,
+    Future<int?> Function()? currentAccount,
   }) : _queue = queue,
        _dio = dio,
        _conn = connectivity,
-       _currentTenant = currentTenant ?? (() async => null);
+       _currentTenant = currentTenant ?? (() async => null),
+       _currentAccount = currentAccount ?? (() async => null);
 
   final SyncQueueService _queue;
   final Dio _dio;
@@ -27,6 +29,11 @@ class SyncManager {
   /// "unknown" for hermetic tests; the app provider injects the real
   /// `TenantStore.read()` so production never replays a row under another org.
   final Future<int?> Function() _currentTenant;
+
+  /// The signed-in account. Null means signed out, and a drain must not run:
+  /// the queue survives sign-out, so replaying without knowing who is signed
+  /// in would hand one user's write to another user's credential.
+  final Future<int?> Function() _currentAccount;
   StreamSubscription<bool>? _sub;
   bool _syncing = false;
 
@@ -50,27 +57,33 @@ class SyncManager {
     try {
       final online = await _conn.isOnline();
       if (!online) return;
+      final account = await _currentAccount();
+      if (account == null) {
+        // Signed out. Leave the queue on disk for the account that owns it.
+        return;
+      }
       final items = await _queue.pending();
       final currentTenant = await _currentTenant();
       for (final item in items) {
-        // Fail closed. A row with no tenant was minted before tenant binding
-        // existed (or by a producer that forgot to capture it). It must never
-        // be replayed under whatever credential is current: that would land a
-        // write from one session in another organization. Drop it — no retry
-        // can supply the missing identity.
-        if (item.tenantId == null) {
+        // A row minted by another account must never be replayed under this
+        // credential. The queue survives sign-out, so this is the identity
+        // check that prevents the next user from inheriting the previous
+        // user's write. Older rows (pre-v6) carry no account and are dropped.
+        if (item.accountId == null || item.accountId != account) {
           AppLogger.w(
-            'Dropping sync_queue id=${item.id}: no tenant recorded, refusing '
-            'to replay under the current credential',
+            'Dropping sync_queue id=${item.id}: enqueued by account '
+            '${item.accountId}, current account is $account',
           );
           await _queue.remove(item.id);
           continue;
         }
         // A row minted under another workspace must never be replayed with the
         // current credential: the tenant assertion comes from the credential,
-        // so the write would land in the wrong organization. Drop it — it is a
-        // durable, not transient, mismatch and retrying cannot fix it.
-        if (item.tenantId != currentTenant) {
+        // so the write would land in the wrong organization. A null tenant is
+        // different: the user had not chosen a workspace, and the row still
+        // belongs to this account, so it may replay under the current
+        // credential (or under no assertion when none is selected).
+        if (item.tenantId != null && item.tenantId != currentTenant) {
           AppLogger.w(
             'Dropping sync_queue id=${item.id}: enqueued under tenant '
             '${item.tenantId}, current tenant is $currentTenant',

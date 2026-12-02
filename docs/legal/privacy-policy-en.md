@@ -57,8 +57,11 @@ transfer of this data are blocked at the system level.
 
 ## 2. What we do not do
 
-- We do not show third-party ads and there is no advertising SDK in the app.
-  The Android advertising identifier is explicitly removed from the build.
+- Ads are **optional**. You see a "watch to earn" entry point only after you
+  grant marketing consent, and the rewarded video is served by Google AdMob.
+  We do not request an ad before that consent. The Android advertising
+  identifier is explicitly removed from the build, and we never use your
+  study content for advertising.
 - We do not sell or rent your personal data.
 - We do not collect your location, contacts, camera, microphone or photo
   library.
@@ -80,6 +83,7 @@ legitimate interests.
 | Google (Firebase Crashlytics) | Crash diagnosis | Stack traces, device model, OS version, app version |
 | Google (Firebase Cloud Messaging) | Push notifications | Device push token |
 | Google (Firebase Realtime Database) | Live battle lobbies | Lobby state and the participant identifiers |
+| Google (AdMob) | Optional rewarded ads, only after marketing consent | Ad request and the device/interaction data Google processes under its own policy |
 | Google / Apple sign-in | Authentication | The identifier and profile you authorise |
 | Talsec freeRASP | Device-integrity signal | App integrity verdict; no personal content |
 | AI provider | Generating tutor/calculator answers | The prompt you send and its context |

@@ -6,7 +6,7 @@
 /// what GenerationStatus is for.
 library;
 
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 /// What a generated test is scoped to. The server validates the matching id with
 /// `required_if`, so an unrecognised value is a 422 rather than a silent default.

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../features/gamification/domain/entities/achievements.dart';
+import '../domain/achievements.dart';
 
 /// Rarity colours are presentation, not server data.
 ///

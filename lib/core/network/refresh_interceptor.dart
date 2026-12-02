@@ -121,7 +121,9 @@ class RefreshInterceptor extends Interceptor {
             );
         _queue.clear();
         await Future.wait(
-          queued.map((q) => _replayQueued(q, token, rotatedRevision)),
+          queued.map(
+            (q) => _replay(q.opts, token, rotatedRevision, q.handler),
+          ),
         );
       }
     } catch (e, st) {
@@ -190,30 +192,6 @@ class RefreshInterceptor extends Interceptor {
     } catch (e, st) {
       AppLogger.w('Request replay failed: $e', e, st);
       handler.next(DioException(requestOptions: replayOpts, error: e));
-    }
-  }
-
-  /// Never throws: one queued failure must not cancel the other replays.
-  Future<void> _replayQueued(
-    ({RequestOptions opts, ErrorInterceptorHandler handler}) q,
-    String token,
-    int revision,
-  ) async {
-    if (_tokens.sessionRevision != revision) {
-      q.handler.next(DioException(requestOptions: q.opts));
-      return;
-    }
-    final queuedOpts = q.opts
-      ..headers['Authorization'] = 'Bearer $token'
-      ..extra[AuthInterceptor.sessionRevisionKey] = revision
-      ..extra['skipAuthRefresh'] = true;
-    try {
-      q.handler.resolve(await _dio.fetch<dynamic>(queuedOpts));
-    } on DioException catch (e) {
-      q.handler.next(e);
-    } catch (e, st) {
-      AppLogger.w('Queued request replay failed: $e', e, st);
-      q.handler.next(DioException(requestOptions: queuedOpts, error: e));
     }
   }
 }

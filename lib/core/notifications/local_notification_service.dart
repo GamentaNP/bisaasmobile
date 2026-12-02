@@ -1,10 +1,9 @@
-
-
 import 'dart:async';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
-import '../../app/localization/l10n.dart';
+
+import '../localization/l10n.dart';
 
 class LocalNotificationService {
   LocalNotificationService(this._plugin);
@@ -39,7 +38,9 @@ class LocalNotificationService {
   /// notification setting. Only the visible channel name was renamed.
   Future<void> _ensureAndroidChannels() async {
     final impl = _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (impl == null) return;
     final defaultChannel = AndroidNotificationChannel(
       'civilcal_default',
@@ -61,20 +62,19 @@ class LocalNotificationService {
     required String title,
     required String body,
     String? payload,
-  }) =>
-      _plugin.show(
-        id: id,
-        title: title,
-        body: body,
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'civilcal_default',
-            'LoveMCQ',
-            importance: Importance.high,
-          ),
-        ),
-        payload: payload,
-      );
+  }) => _plugin.show(
+    id: id,
+    title: title,
+    body: body,
+    notificationDetails: const NotificationDetails(
+      android: AndroidNotificationDetails(
+        'civilcal_default',
+        'LoveMCQ',
+        importance: Importance.high,
+      ),
+    ),
+    payload: payload,
+  );
 
   /// Daily 8am study reminder — timezone-aware, survives reboot.
   ///
@@ -105,8 +105,16 @@ class LocalNotificationService {
 
   tz.TZDateTime _nextInstanceOfTime(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
-    if (scheduled.isBefore(now)) scheduled = scheduled.add(const Duration(days: 1));
+    var scheduled = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+    if (scheduled.isBefore(now))
+      scheduled = scheduled.add(const Duration(days: 1));
     return scheduled;
   }
 

@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../app/config/api_config.dart';
+import '../../core/config/api_config.dart';
 import '../../core/logging/app_logger.dart';
 
 /// Whether a server-supplied image URL may be loaded.

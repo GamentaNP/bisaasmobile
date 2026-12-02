@@ -106,7 +106,12 @@ class _FlipCountdownState extends State<FlipCountdown> {
       parts[2],
       parts[3],
     );
-    const unitLabels = ['DAYS', 'HRS', 'MIN', 'SEC'];
+    final unitLabels = <String>[
+      l10n.countdownDays,
+      l10n.countdownHours,
+      l10n.countdownMinutes,
+      l10n.countdownSeconds,
+    ];
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -153,7 +158,7 @@ class _FlipCountdownState extends State<FlipCountdown> {
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
-                    widget.timezoneLabel!,
+                    l10n.flipClockTimezoneBadge(widget.timezoneLabel!),
                     style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,

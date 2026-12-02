@@ -1,6 +1,6 @@
 import 'package:local_auth/local_auth.dart';
 
-import '../../app/localization/l10n.dart';
+import '../localization/l10n.dart';
 
 class BiometricAuth {
   BiometricAuth(this._auth);

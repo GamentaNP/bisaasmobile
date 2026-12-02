@@ -25,6 +25,12 @@ import os
 import re
 import sys
 
+# Windows terminals default to cp1252 and crash when the report prints
+# Devanagari. CI is UTF-8 already; this keeps the documented local command
+# usable without a PYTHONIOENCODING prefix.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 # Resolved from this file, not hardcoded: CI checks the repository out at
 # /home/runner/work/..., and a Windows absolute path made this audit fail with
 # FileNotFoundError on every Linux run (found 2026-11-04 on the first green-CI

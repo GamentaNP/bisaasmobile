@@ -4,7 +4,7 @@ import 'package:bisaasmobile/core/storage/database/app_database.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Five of the seven tables in the schema have no producer.
+/// Five of the eight tables in the schema have no producer.
 ///
 /// This is not sloppiness to be tidied away — each one is empty for a reason,
 /// and two of them must stay empty. This test records the reasons so the next
@@ -14,20 +14,25 @@ void main() {
     /// Kept because the app is a shell for a server-authoritative product and a
     /// local copy of these would be a second source of truth.
     const mustStayEmpty = {
-      'attempts': "Per-answer records. Writing these locally would mean holding "
+      'attempts':
+          "Per-answer records. Writing these locally would mean holding "
           "a user's answers on disk for an attempt the server has not graded.",
-      'quizAttempts': 'Attempt headers with a provisionalScore column. A local '
+      'quizAttempts':
+          'Attempt headers with a provisionalScore column. A local '
           'score is a local grade, and grading is server-authoritative by '
           'design (AGENTS.md: Flutter never grades quizzes).',
-      'courses': 'Fully redundant now. The course catalog is served from the '
+      'courses':
+          'Fully redundant now. The course catalog is served from the '
           'response cache, which stores the real envelope rather than a '
           're-serialised copy that could drift from the DTO.',
-      'downloads': 'Aspirational offline-pack bookkeeping. The one pack that '
+      'downloads':
+          'Aspirational offline-pack bookkeeping. The one pack that '
           'exists, /mobile/daily-quiz-pack, is already cached into `questions`, '
           'and a real pack manager needs a server pack endpoint to track.',
-      'calculations': 'The history screen calls '
-          'GET /calculators/{domain}/{slug}/history. Its docblock used to claim '
-          'otherwise, which is corrected in the same commit as this test.',
+      'calculations':
+          'The history screen calls '
+          'GET /{domain}/{slug}/history (under the /api/v1 base). Its docblock '
+          'used to name a route that does not exist; corrected here.',
     };
 
     /// Dart table name -> real SQLite table name. Drift snake-cases multi-word
@@ -40,24 +45,28 @@ void main() {
       'calculations': 'calculations',
     };
 
-    test('exactly the tables with no producer are the ones we expect', () async {
-      final db = AppDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
-      await db.customSelect('SELECT 1').getSingle();
+    test(
+      'exactly the tables with no producer are the ones we expect',
+      () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        await db.customSelect('SELECT 1').getSingle();
 
-      for (final entry in mustStayEmpty.entries) {
-        final rows = await db
-            .customSelect('SELECT count(*) AS n FROM ${sqlName[entry.key]}')
-            .getSingle();
-        final count = rows.read<int>('n');
-        expect(
-          count,
-          0,
-          reason: '${entry.key} has no producer, so it must be empty. '
-              '${entry.value}',
-        );
-      }
-    });
+        for (final entry in mustStayEmpty.entries) {
+          final rows = await db
+              .customSelect('SELECT count(*) AS n FROM ${sqlName[entry.key]}')
+              .getSingle();
+          final count = rows.read<int>('n');
+          expect(
+            count,
+            0,
+            reason:
+                '${entry.key} has no producer, so it must be empty. '
+                '${entry.value}',
+          );
+        }
+      },
+    );
 
     test('the attempt tables are never written anywhere in lib/', () {
       // The strongest form of the guarantee: not "is empty today" but "no code
@@ -82,7 +91,8 @@ void main() {
       expect(
         offenders,
         isEmpty,
-        reason: 'Grading is server-authoritative. Writing attempts locally '
+        reason:
+            'Grading is server-authoritative. Writing attempts locally '
             'would create a second source of truth for a score.',
       );
     });
@@ -91,11 +101,9 @@ void main() {
       // If someone wires another table up, this test is the reminder to record
       // the reason above rather than leave the list silently stale.
       //
-      // `syncQueue` is allowed a producer because SyncQueueDao genuinely writes
-      // it, but nothing in production calls SyncQueueService.enqueue - the
-      // calculator-snapshot path that used to was unwired without the method
-      // being removed, so the queue is always empty at runtime. That is a real
-      // gap, recorded here so it is not mistaken for working offline support.
+      // `syncQueue` has exactly one producer: the calculator repository, via
+      // SyncQueueService. The test below pins that producer; this set only says
+      // which tables are fed at all.
       const withProducers = {'questions', 'cachedResponses', 'syncQueue'};
 
       final lib = Directory('lib');
@@ -121,7 +129,8 @@ void main() {
       expect(
         producers.difference(withProducers),
         isEmpty,
-        reason: 'a new table producer appeared. Record the reason above so this '
+        reason:
+            'a new table producer appeared. Record the reason above so this '
             'file stays truthful.',
       );
     });
@@ -156,7 +165,8 @@ void main() {
           continue;
         }
         final source = file.readAsStringSync();
-        if (source.contains('enqueue(') || source.contains('enqueueSnapshot(')) {
+        if (source.contains('enqueue(') ||
+            source.contains('enqueueSnapshot(')) {
           producers.add(file.path.replaceAll('\\', '/'));
         }
       }
@@ -164,7 +174,8 @@ void main() {
       expect(
         producers,
         expected,
-        reason: 'the offline write queue gained or lost a producer. Every new '
+        reason:
+            'the offline write queue gained or lost a producer. Every new '
             'one is an independent claim on replay, so record the contract it '
             'replays against here.',
       );
