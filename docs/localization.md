@@ -28,7 +28,7 @@ half-happen.
 
 ## 2. What is translated today
 
-**Everything.** 1,536 messages per locale (re-measured 2026-12-02 from
+**Everything.** 1,546 messages per locale (re-measured 2026-12-02 from
 `tool/generate_arb.py` / `lib/l10n/app_en.arb`), in English, Nepali and Hindi,
 covering every screen in the app:
 
@@ -119,7 +119,7 @@ dart run tool/localization_coverage.dart --verbose  # every string, with a line 
 
 ## 5. Known gaps
 
-- **`hi` has had less review than `ne`.** Both have the same 1,536
+- **`hi` has had less review than `ne`.** Both have the same 1,546
   messages, so the coverage is identical, but the launch market is Nepal
   and the Hindi copy has not been read by a Hindi speaker. The
   mechanical defects a machine translation produces — a term spelled two

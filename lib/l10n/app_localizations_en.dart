@@ -5488,4 +5488,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quizAskAiWhyMissed => 'Ask AI Why I Missed This';
+  @override
+  String get settingsNotificationsSection => 'Notifications';
+
+  @override
+  String get notificationReminderTime => 'Daily reminder time';
+
+  @override
+  String get notificationTimeZone => 'Time zone';
+
+  @override
+  String get notificationEmail => 'Email';
+
+  @override
+  String get notificationTelegram => 'Telegram';
+
+  @override
+  String get notificationWhatsapp => 'WhatsApp';
+
+  @override
+  String get notificationReminderHint => 'Reminders arrive at this time in your local time zone. Quiet hours still apply.';
+
+  @override
+  String get notificationSave => 'Save reminder settings';
+
+  @override
+  String get notificationSaved => 'Reminder settings saved';
+
+  @override
+  String get notificationSaveFailed => 'Saved on this device; server sync failed';
 }

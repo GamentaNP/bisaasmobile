@@ -5502,4 +5502,33 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get quizAskAiWhyMissed => 'AI से पूछें कि यह क्यों गलत हुआ';
+  @override
+  String get settingsNotificationsSection => 'सूचनाएँ';
+
+  @override
+  String get notificationReminderTime => 'दैनिक अनुस्मारक समय';
+
+  @override
+  String get notificationTimeZone => 'समय क्षेत्र';
+
+  @override
+  String get notificationEmail => 'ईमेल';
+
+  @override
+  String get notificationTelegram => 'टेलीग्राम';
+
+  @override
+  String get notificationWhatsapp => 'व्हाट्सएप';
+
+  @override
+  String get notificationReminderHint => 'अनुस्मारक आपके स्थानीय समय क्षेत्र के इस समय पर आते हैं। शांत घंटे अभी भी लागू हैं।';
+
+  @override
+  String get notificationSave => 'अनुस्मारक सेटिंग सहेजें';
+
+  @override
+  String get notificationSaved => 'अनुस्मारक सेटिंग सहेजी गई';
+
+  @override
+  String get notificationSaveFailed => 'इस डिवाइस पर सहेजा गया; सर्वर सिंक विफल';
 }

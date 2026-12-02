@@ -17,6 +17,7 @@ import '../../../../app/theme/script_fonts.dart';
 import '../../../../core/logging/app_logger.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/security/biometric_auth.dart';
+import '../../../../core/storage/preferences.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../app/localization/l10n.dart';
 
@@ -268,6 +269,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: Text(_localeLabel(locale)),
             trailing: const Icon(Icons.arrow_drop_down_rounded),
             onTap: () => unawaited(_pickLocale(locale)),
+          ),
+          const SizedBox(height: 12),
+          _SectionHeader(l10n.settingsNotificationsSection),
+          ListTile(
+            leading: const Icon(Icons.notifications_active_outlined),
+            title: Text(l10n.notificationReminderTime),
+            subtitle: Text(Preferences.instance.reminderTime),
+            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+            onTap: () => context.push('/settings/notifications'),
           ),
           const SizedBox(height: 12),
           _SectionHeader(l10n.settingsSecuritySection),

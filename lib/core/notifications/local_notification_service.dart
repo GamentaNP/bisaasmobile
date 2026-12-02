@@ -84,12 +84,12 @@ class LocalNotificationService {
   /// without a user-grant flow, and are Play-policy restricted to alarm-clock
   /// and calendar apps. A daily study nudge has no need for second-precision,
   /// and the inexact mode is battery-friendly by design.
-  Future<void> scheduleDailyQuizReminder() async {
+  Future<void> scheduleDailyQuizReminder({int hour = 8, int minute = 0}) async {
     await _plugin.zonedSchedule(
       id: 1001,
       title: appL10n().notificationDailyTitle,
       body: appL10n().notificationDailyBody,
-      scheduledDate: _nextInstanceOfTime(8, 0),
+      scheduledDate: _nextInstanceOfTime(hour, minute),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'civilcal_daily',

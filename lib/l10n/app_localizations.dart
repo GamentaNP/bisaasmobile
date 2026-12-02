@@ -9373,6 +9373,37 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask AI Why I Missed This'**
   String get quizAskAiWhyMissed;
+
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotificationsSection;
+  /// In en, this message translates to:
+  /// **'Daily reminder time'**
+  String get notificationReminderTime;
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get notificationTimeZone;
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get notificationEmail;
+  /// In en, this message translates to:
+  /// **'Telegram'**
+  String get notificationTelegram;
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get notificationWhatsapp;
+  /// In en, this message translates to:
+  /// **'Reminders arrive at this time in your local time zone. Quiet hours still apply.'**
+  String get notificationReminderHint;
+  /// In en, this message translates to:
+  /// **'Save reminder settings'**
+  String get notificationSave;
+  /// In en, this message translates to:
+  /// **'Reminder settings saved'**
+  String get notificationSaved;
+  /// In en, this message translates to:
+  /// **'Saved on this device; server sync failed'**
+  String get notificationSaveFailed;
 }
 
 class _AppLocalizationsDelegate

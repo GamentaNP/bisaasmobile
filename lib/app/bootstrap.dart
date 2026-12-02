@@ -66,12 +66,16 @@ Future<void> bootstrap() async {
   // Warm Drift DB so the first screen never blocks on schema creation.
   AppDatabase.instance();
 
-  // Local notifications — schedule daily 8am quiz reminder (timezone-aware, 00:00 server day is handled via streak API)
+  // Local notifications — the daily reminder fires at the user's saved local
+  // time (default 08:00), not a hardcoded hour.
   try {
     final local = LocalNotificationService(FlutterLocalNotificationsPlugin());
     await local.init();
-    await local.scheduleDailyQuizReminder();
-    AppLogger.i('Local notifications ready — daily 8am scheduled');
+    final parts = Preferences.instance.reminderTime.split(':');
+    final hour = int.tryParse(parts.first) ?? 8;
+    final minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    await local.scheduleDailyQuizReminder(hour: hour, minute: minute);
+    AppLogger.i('Local notifications ready — daily $hour:$minute scheduled');
   } catch (e) {
     AppLogger.w('Local notifications init failed (likely web): $e');
   }

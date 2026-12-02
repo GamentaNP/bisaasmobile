@@ -5501,4 +5501,33 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get quizAskAiWhyMissed => 'किन गल्ती भयो AI लाई सोध्नुहोस्';
+  @override
+  String get settingsNotificationsSection => 'सूचनाहरू';
+
+  @override
+  String get notificationReminderTime => 'दैनिक सम्झना समय';
+
+  @override
+  String get notificationTimeZone => 'समय क्षेत्र';
+
+  @override
+  String get notificationEmail => 'इमेल';
+
+  @override
+  String get notificationTelegram => 'टेलिग्राम';
+
+  @override
+  String get notificationWhatsapp => 'व्हाट्सएप';
+
+  @override
+  String get notificationReminderHint => 'सम्झनाहरू तपाईंको स्थानीय समय क्षेत्रको यो समयमा आउँछन्। शान्त समय अझै लागू हुन्छ।';
+
+  @override
+  String get notificationSave => 'सम्झना सेटिङ सुरक्षित गर्नुहोस्';
+
+  @override
+  String get notificationSaved => 'सम्झना सेटिङ सुरक्षित भयो';
+
+  @override
+  String get notificationSaveFailed => 'यो यन्त्रमा सुरक्षित भयो; सर्भर सिङ्क असफल भयो';
 }

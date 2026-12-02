@@ -30,6 +30,7 @@ abstract final class RouteNames {
   static const downloads = 'downloads';
   static const profile = 'profile';
   static const settings = 'settings';
+  static const notificationSettings = 'notification-settings';
 
   /// Organization context + switcher (only reachable when a list exists).
   static const organization = 'organization';

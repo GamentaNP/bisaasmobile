@@ -30,6 +30,21 @@ class Preferences {
   String? get locale => _p.getString('locale');
   Future<void> setLocale(String v) => _p.setString('locale', v);
 
+  /// User-chosen local reminder time, `HH:mm` (fallback 08:00).
+  String get reminderTime => _p.getString('reminder_time') ?? '08:00';
+  Future<void> setReminderTime(String v) => _p.setString('reminder_time', v);
+
+  bool get notificationEmail => _p.getBool('notification_email') ?? true;
+  Future<void> setNotificationEmail(bool v) => _p.setBool('notification_email', v);
+
+  bool get notificationTelegram => _p.getBool('notification_telegram') ?? false;
+  Future<void> setNotificationTelegram(bool v) =>
+      _p.setBool('notification_telegram', v);
+
+  bool get notificationWhatsapp => _p.getBool('notification_whatsapp') ?? false;
+  Future<void> setNotificationWhatsapp(bool v) =>
+      _p.setBool('notification_whatsapp', v);
+
   /// Appearance choice as a wire value: `light` / `dark` / `system`.
   /// Null means "no explicit choice" — the controller reads it as system.
   String? get appearance => _p.getString('appearance');

@@ -62,6 +62,7 @@ import '../../features/practice/presentation/screens/practice_browser_screen.dar
 import '../../features/practice/presentation/screens/practice_session_screen.dart';
 import '../../features/coaching/presentation/screens/coaching_dashboard_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/notifications/presentation/screens/notification_settings_screen.dart';
 import '../../features/downloads/presentation/screens/downloads_screen.dart';
 import '../../features/psc/presentation/psc_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
@@ -426,6 +427,11 @@ class AppRouter {
             path: 'organization',
             name: RouteNames.organization,
             builder: (context, state) => const OrganizationSwitcherScreen(),
+          ),
+          GoRoute(
+            path: 'notifications',
+            name: RouteNames.notificationSettings,
+            builder: (context, state) => const NotificationSettingsScreen(),
           ),
         ],
       ),

@@ -2865,6 +2865,18 @@ add("homeExploreStreakTitle", "Streak", "स्ट्रिक", "स्ट्�
 add("homeExploreStreakSub", "Repair, Insurance & Wager", "मर्मत, बीमा र वागर", "मरम्मत, बीमा और वेजर")
 add("homeExploreCoursesSub", "Full Syllabus Tracks", "पूर्ण पाठ्यक्रम ट्र्याक", "पूर्ण पाठ्यक्रम ट्रैक")
 
+# ── notification reminder settings ──────────────────────────────────────────
+add("settingsNotificationsSection", "Notifications", "सूचनाहरू", "सूचनाएँ")
+add("notificationReminderTime", "Daily reminder time", "दैनिक सम्झना समय", "दैनिक अनुस्मारक समय")
+add("notificationTimeZone", "Time zone", "समय क्षेत्र", "समय क्षेत्र")
+add("notificationEmail", "Email", "इमेल", "ईमेल")
+add("notificationTelegram", "Telegram", "टेलिग्राम", "टेलीग्राम")
+add("notificationWhatsapp", "WhatsApp", "व्हाट्सएप", "व्हाट्सएप")
+add("notificationReminderHint", "Reminders arrive at this time in your local time zone. Quiet hours still apply.", "सम्झनाहरू तपाईंको स्थानीय समय क्षेत्रको यो समयमा आउँछन्। शान्त समय अझै लागू हुन्छ।", "अनुस्मारक आपके स्थानीय समय क्षेत्र के इस समय पर आते हैं। शांत घंटे अभी भी लागू हैं।")
+add("notificationSave", "Save reminder settings", "सम्झना सेटिङ सुरक्षित गर्नुहोस्", "अनुस्मारक सेटिंग सहेजें")
+add("notificationSaved", "Reminder settings saved", "सम्झना सेटिङ सुरक्षित भयो", "अनुस्मारक सेटिंग सहेजी गई")
+add("notificationSaveFailed", "Saved on this device; server sync failed", "यो यन्त्रमा सुरक्षित भयो; सर्भर सिङ्क असफल भयो", "इस डिवाइस पर सहेजा गया; सर्वर सिंक विफल")
+
 # ── write ────────────────────────────────────────────────────────────────────
 # The placeholder types decide the signature gen-l10n generates.
 #
