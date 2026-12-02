@@ -320,18 +320,21 @@ class _FreezeSection extends StatelessWidget {
   }
 }
 
-class _ProtectStreakSection extends StatelessWidget {
+class _ProtectStreakSection extends ConsumerWidget {
   const _ProtectStreakSection({required this.state});
 
   final StreakState state;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (state.selfServiceError != null) ...[
-          _InlineError(message: state.selfServiceError!),
+          _InlineError(
+            message: state.selfServiceError!,
+            onRetry: () => ref.read(streakControllerProvider.notifier).fetchSelfService(),
+          ),
           const SizedBox(height: 10),
         ],
         _RepairCard(state: state),
@@ -345,8 +348,9 @@ class _ProtectStreakSection extends StatelessWidget {
 }
 
 class _InlineError extends StatelessWidget {
-  const _InlineError({required this.message});
+  const _InlineError({required this.message, this.onRetry});
   final String message;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -367,6 +371,11 @@ class _InlineError extends StatelessWidget {
               style: const TextStyle(fontSize: 12, color: AppColors.wrongRed, fontWeight: FontWeight.w600),
             ),
           ),
+          if (onRetry != null)
+            TextButton(
+              onPressed: onRetry,
+              child: Text(AppLocalizations.of(context)!.retry),
+            ),
         ],
       ),
     );

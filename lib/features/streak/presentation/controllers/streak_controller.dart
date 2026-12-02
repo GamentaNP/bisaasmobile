@@ -116,14 +116,18 @@ class StreakController extends Notifier<StreakState> {
   }
 
   /// Load the three self-service surfaces. Each is independent — one failing
-  /// (e.g. insurance hidden by a feature flag) must not blank the others, so
-  /// failures are recorded but never surfaced as a screen-level error.
+  /// (e.g. insurance hidden by a feature flag) must not blank the others.
+  /// Any failure is surfaced with a retry: an outage must never be rendered as
+  /// a plausible "not eligible / zero tokens" state.
   Future<void> fetchSelfService() async {
+    var failed = false;
+
     Future<T> guard<T>(Future<T> Function() run, T fallback) async {
       try {
         return await run();
       } catch (e) {
         AppLogger.w('streak self-service fetch failed: $e');
+        failed = true;
         return fallback;
       }
     }
@@ -140,6 +144,7 @@ class StreakController extends Notifier<StreakState> {
       repairEligibility: results[0] as StreakRepairEligibility,
       insurance: results[1] as StreakInsuranceStatus,
       wager: results[2] as StreakWagerStatus,
+      selfServiceError: failed ? appL10n().error : null,
     );
   }
 
