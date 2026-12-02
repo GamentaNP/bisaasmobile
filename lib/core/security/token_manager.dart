@@ -113,14 +113,20 @@ class TokenManager extends ChangeNotifier {
     String? expiresAt,
     String? deviceName,
   ) async {
-    await _s.write(key: _kToken, value: token);
+    // Write metadata first and the token LAST: the token is the commit marker,
+    // so a crash mid-write leaves either no session or a session whose expiry
+    // and device name are already present — never a token with stale metadata.
     if (expiresAt != null) {
       await _s.write(key: _kExpiresAt, value: expiresAt);
     } else {
       await _s.delete(key: _kExpiresAt);
     }
-    if (deviceName != null)
+    if (deviceName != null) {
       await _s.write(key: _kDeviceName, value: deviceName);
+    } else {
+      await _s.delete(key: _kDeviceName);
+    }
+    await _s.write(key: _kToken, value: token);
   }
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
