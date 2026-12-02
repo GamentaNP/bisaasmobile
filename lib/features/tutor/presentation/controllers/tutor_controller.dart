@@ -51,6 +51,7 @@ class TutorChatState {
     this.error,
     this.degraded = false,
     this.sentinel,
+    this.conversationId,
   });
 
   final List<TutorMessage> messages;
@@ -59,6 +60,7 @@ class TutorChatState {
   final String? error;
   final bool degraded;
   final String? sentinel;
+  final String? conversationId;
 
   bool get isNoData => sentinel == 'NO_DATA';
   bool get isRetrievalFailed => sentinel == 'RETRIEVAL_FAILED';
@@ -71,6 +73,7 @@ class TutorChatState {
     Object? error = const Object(),
     bool? degraded,
     Object? sentinel = const Object(),
+    Object? conversationId = const Object(),
   }) =>
       TutorChatState(
         messages: messages ?? this.messages,
@@ -79,6 +82,9 @@ class TutorChatState {
         error: error == const Object() ? this.error : error as String?,
         degraded: degraded ?? this.degraded,
         sentinel: sentinel == const Object() ? this.sentinel : sentinel as String?,
+        conversationId: conversationId == const Object()
+            ? this.conversationId
+            : conversationId as String?,
       );
 }
 
@@ -104,7 +110,11 @@ class TutorChatController extends Notifier<TutorChatState> {
       sentinel: null,
     );
     try {
-      final result = await _repo.chat(prompt, history: state.messages, topic: topic);
+      final result = await _repo.personalTutorMessage(
+        prompt,
+        conversationId: state.conversationId,
+        surface: 'ai_tutor',
+      );
       final content = result.answer.isEmpty
           ? (result.isNoData
               ? 'Not enough history yet — complete a few quizzes and try again.'
@@ -112,12 +122,18 @@ class TutorChatController extends Notifier<TutorChatState> {
                   ? 'Temporarily unavailable — showing your deterministic study plan instead.'
                   : 'No response.')
           : result.answer;
-      final assistant = TutorMessage(role: 'assistant', content: content, timestamp: DateTime.now());
+      final assistant = TutorMessage(
+        role: 'assistant',
+        content: content,
+        timestamp: DateTime.now(),
+        actions: result.actions,
+      );
       state = state.copyWith(
         messages: [...state.messages, assistant],
         isSending: false,
         degraded: result.degraded,
         sentinel: result.sentinel,
+        conversationId: result.conversationId ?? state.conversationId,
       );
       try {
         await ref.read(analyticsProvider).log('tutor_message_sent', params: {

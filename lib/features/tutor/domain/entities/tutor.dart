@@ -5,16 +5,37 @@ import 'package:meta/meta.dart';
 export '../../../../shared/domain/learning_read_models.dart';
 
 @immutable
+class TutorActionItem {
+  const TutorActionItem({
+    required this.type,
+    this.attemptId,
+    this.title,
+    this.questionCount,
+    this.examId,
+    this.launchUrl,
+  });
+
+  final String type;
+  final int? attemptId;
+  final String? title;
+  final int? questionCount;
+  final int? examId;
+  final String? launchUrl;
+}
+
+@immutable
 class TutorMessage {
   const TutorMessage({
     required this.role,
     required this.content,
     this.timestamp,
+    this.actions = const [],
   });
 
   final String role; // user | assistant | system
   final String content;
   final DateTime? timestamp;
+  final List<TutorActionItem> actions;
 
   bool get isUser => role == 'user';
   bool get isAssistant => role == 'assistant';
@@ -115,6 +136,9 @@ class TutorChatResult {
     this.sentinel,
     this.citations = const [],
     this.messageId,
+    this.conversationId,
+    this.actions = const [],
+    this.isFallback = false,
   });
 
   final String answer;
@@ -122,6 +146,9 @@ class TutorChatResult {
   final String? sentinel; // NO_DATA | RETRIEVAL_FAILED | null
   final List<String> citations;
   final String? messageId;
+  final String? conversationId;
+  final List<TutorActionItem> actions;
+  final bool isFallback;
 
   bool get isNoData => sentinel == 'NO_DATA';
   bool get isRetrievalFailed => sentinel == 'RETRIEVAL_FAILED';

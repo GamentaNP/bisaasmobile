@@ -167,6 +167,18 @@ class _TutorChatScreenState extends ConsumerState<TutorChatScreen> {
                               _SuggestionChip(label: l10n.tutorExample1, onTap: () => _fillAndSend(l10n.tutorExampleProctor)),
                               _SuggestionChip(label: l10n.tutorExample2, onTap: () => _fillAndSend(l10n.tutorExamplePlanWeek)),
                               _SuggestionChip(label: l10n.tutorExample3, onTap: () => context.go('/tutor/plan')),
+                              _SuggestionChip(
+                                label: 'Set 3-mo Engineering goal (50 posts)',
+                                onTap: () => _fillAndSend(
+                                  'Set my target exam: Civil Engineering in 90 days, 50 vacant posts, 10000 applicants, working 09:00-17:00, give scientific schedule',
+                                ),
+                              ),
+                              _SuggestionChip(
+                                label: 'Verify my claimed syllabus progress',
+                                onTap: () => _fillAndSend(
+                                  'Check what topics I claimed vs verified and generate a verification quiz',
+                                ),
+                              ),
                             ],
                           ),
                         ],
@@ -257,9 +269,47 @@ class _MessageBubble extends StatelessWidget {
           ),
           border: Border.all(color: isUser ? AppColors.brand.withValues(alpha: 0.2) : Colors.transparent),
         ),
-        child: SelectableText(
-          message.content,
-          style: TextStyle(fontSize: 13, height: 1.45, color: theme.colorScheme.onSurface),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(
+              message.content,
+              style: TextStyle(fontSize: 13, height: 1.45, color: theme.colorScheme.onSurface),
+            ),
+            for (final act in message.actions) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.brand.withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${act.title ?? 'Action Ready'}${act.questionCount != null ? ' (${act.questionCount} Qs)' : ''}',
+                        style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (act.attemptId != null)
+                      FilledButton.tonalIcon(
+                        onPressed: () => context.push('/quiz/attempt/${act.attemptId}'),
+                        icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                        label: const Text('Start'),
+                      )
+                    else
+                      OutlinedButton.icon(
+                        onPressed: () => context.push('/eice'),
+                        icon: const Icon(Icons.calendar_today_rounded, size: 14),
+                        label: const Text('Planner'),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -185,4 +185,49 @@ class EiceRemoteDataSource {
     );
     return true;
   }
+
+  Future<Map<String, dynamic>?> createExam(
+    Map<String, dynamic> payload, {
+    String? idempotencyKey,
+  }) async {
+    const endpoint = '/quiz/study-planner/exams';
+    final res = await _dio.post<Map<String, dynamic>>(
+      endpoint,
+      data: payload,
+      options: idempotencyKey == null
+          ? null
+          : Options(headers: {'Idempotency-Key': idempotencyKey}),
+    );
+    return _dataOf(res.data, endpoint);
+  }
+
+  Future<Map<String, dynamic>?> upsertCommitment(
+    Map<String, dynamic> payload, {
+    String? idempotencyKey,
+  }) async {
+    const endpoint = '/quiz/study-planner/commitments';
+    final res = await _dio.put<Map<String, dynamic>>(
+      endpoint,
+      data: payload,
+      options: idempotencyKey == null
+          ? null
+          : Options(headers: {'Idempotency-Key': idempotencyKey}),
+    );
+    return _dataOf(res.data, endpoint);
+  }
+
+  Future<Map<String, dynamic>?> createVerificationAttempt(
+    Map<String, dynamic> payload, {
+    String? idempotencyKey,
+  }) async {
+    const endpoint = '/quiz/study-planner/verification-attempts';
+    final res = await _dio.post<Map<String, dynamic>>(
+      endpoint,
+      data: payload,
+      options: idempotencyKey == null
+          ? null
+          : Options(headers: {'Idempotency-Key': idempotencyKey}),
+    );
+    return _dataOf(res.data, endpoint);
+  }
 }

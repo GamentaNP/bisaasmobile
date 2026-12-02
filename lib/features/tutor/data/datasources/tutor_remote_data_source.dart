@@ -158,6 +158,34 @@ class TutorRemoteDataSource {
     return TutorChatResponseDto.fromJson(data);
   }
 
+  /// Sends a message to the stateful actionable Personal Tutor Coach (`POST /quiz/personal-tutor/messages`).
+  Future<TutorChatResponseDto> personalTutorMessage(
+    String message, {
+    String? conversationId,
+    String surface = 'ai_tutor',
+    String? idempotencyKey,
+  }) async {
+    const endpoint = '/quiz/personal-tutor/messages';
+    final res = await _dio.post<Map<String, dynamic>>(
+      endpoint,
+      data: <String, dynamic>{
+        'message': message,
+        if (conversationId != null && conversationId.isNotEmpty)
+          'conversation_id': conversationId,
+        'surface': surface,
+      },
+      options: _aiOptions(idempotencyKey),
+    );
+    final body = res.data;
+    if (body == null) {
+      throw const ContractViolation('Empty response body', endpoint: endpoint);
+    }
+    final data = body['data'] is Map<String, dynamic>
+        ? body['data'] as Map<String, dynamic>
+        : (_data(body, endpoint) ?? body);
+    return TutorChatResponseDto.fromJson(data);
+  }
+
   /// The most recent user message in the history, if any.
   static String? _lastUserMessage(List<Map<String, String>>? history) {
     if (history == null || history.isEmpty) return null;

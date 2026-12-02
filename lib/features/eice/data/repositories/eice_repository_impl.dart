@@ -61,4 +61,16 @@ class EiceRepositoryImpl implements EiceRepository {
   @override
   Future<bool> gradeSprint(String questionId, int grade) =>
       _remote.gradeSprint(questionId, grade);
+
+  @override
+  Future<EicePayload?> createExam(Map<String, dynamic> payload, {String? idempotencyKey}) async =>
+      _payload(await _remote.createExam(payload, idempotencyKey: idempotencyKey));
+
+  @override
+  Future<EicePayload?> upsertCommitment(Map<String, dynamic> payload, {String? idempotencyKey}) async =>
+      _payload(await _remote.upsertCommitment(payload, idempotencyKey: idempotencyKey));
+
+  @override
+  Future<EicePayload?> createVerificationAttempt(Map<String, dynamic> payload, {String? idempotencyKey}) async =>
+      _payload(await _remote.createVerificationAttempt(payload, idempotencyKey: idempotencyKey));
 }

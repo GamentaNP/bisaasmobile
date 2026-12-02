@@ -28,12 +28,15 @@ class TutorChatResponseDto {
     this.sentinel,
     this.citations = const [],
     this.messageId,
+    this.conversationId,
+    this.actions = const [],
+    this.isFallback = false,
   });
 
   factory TutorChatResponseDto.fromJson(Map<String, dynamic> j) {
-    // Tolerant: server may return {answer, response, content, message}
+    // Tolerant: server may return {answer, reply, response, content, message}
     // plus degraded flag and sentinel NO_DATA / RETRIEVAL_FAILED
-    final ans = (j['answer'] ?? j['response'] ?? j['content'] ?? j['message'] ?? '').toString();
+    final ans = (j['reply'] ?? j['answer'] ?? j['response'] ?? j['content'] ?? j['message'] ?? '').toString();
     final degraded = (j['degraded'] as bool?) ?? (j['is_degraded'] as bool?) ?? false;
     final sentinel = (j['sentinel'] as String?) ?? (j['status'] as String?) ?? (j['code'] as String?);
     // Normalize sentinel to canonical values only
@@ -47,12 +50,30 @@ class TutorChatResponseDto {
     }
     final citsRaw = j['citations'] ?? j['sources'] ?? [];
     final cits = citsRaw is List ? citsRaw.map((e) => e.toString()).toList() : <String>[];
+    final actionsRaw = j['actions'];
+    final actions = <TutorActionItem>[];
+    if (actionsRaw is List) {
+      for (final raw in actionsRaw.whereType<Map<dynamic, dynamic>>()) {
+        final m = Map<String, dynamic>.from(raw);
+        actions.add(TutorActionItem(
+          type: (m['type'] ?? '').toString(),
+          attemptId: (m['attempt_id'] as num?)?.toInt(),
+          title: (m['title'] ?? m['exam_name'])?.toString(),
+          questionCount: (m['question_count'] as num?)?.toInt(),
+          examId: (m['exam_id'] as num?)?.toInt(),
+          launchUrl: m['launch_url']?.toString(),
+        ));
+      }
+    }
     return TutorChatResponseDto(
       answer: ans,
       degraded: degraded,
       sentinel: normSentinel,
       citations: cits,
       messageId: (j['id'] ?? j['message_id'])?.toString(),
+      conversationId: j['conversation_id']?.toString(),
+      actions: actions,
+      isFallback: j['fallback'] == true,
     );
   }
 
@@ -61,6 +82,9 @@ class TutorChatResponseDto {
   final String? sentinel;
   final List<String> citations;
   final String? messageId;
+  final String? conversationId;
+  final List<TutorActionItem> actions;
+  final bool isFallback;
 
   TutorChatResult toDomain() => TutorChatResult(
         answer: answer,
@@ -68,6 +92,9 @@ class TutorChatResponseDto {
         sentinel: sentinel,
         citations: citations,
         messageId: messageId,
+        conversationId: conversationId,
+        actions: actions,
+        isFallback: isFallback,
       );
 }
 

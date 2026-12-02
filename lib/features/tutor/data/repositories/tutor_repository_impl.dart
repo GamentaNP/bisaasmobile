@@ -29,6 +29,20 @@ class TutorRepositoryImpl implements TutorRepository {
   }
 
   @override
+  Future<TutorChatResult> personalTutorMessage(
+    String message, {
+    String? conversationId,
+    String surface = 'ai_tutor',
+  }) async {
+    final dto = await _remote.personalTutorMessage(
+      message,
+      conversationId: conversationId,
+      surface: surface,
+    );
+    return dto.toDomain();
+  }
+
+  @override
   Future<TutorPlan> getPlan() async {
     final dto = await _remote.getPlan();
     return dto.toDomain();

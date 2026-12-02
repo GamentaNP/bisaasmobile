@@ -57,6 +57,85 @@ class EicePayload {
   int? get daysRemaining =>
       _intOf(raw['days_remaining'] ?? raw['days_to_exam']);
 
+  String? get timezoneLabel => _stringOf(
+        scientificScheduleMeta?['timezone'] ??
+            _multiStrategy['timezone'] ??
+            raw['timezone'],
+      );
+
+  Map<String, dynamic> get _multiStrategy =>
+      raw['multi_course_strategy'] is Map<String, dynamic>
+          ? raw['multi_course_strategy'] as Map<String, dynamic>
+          : const <String, dynamic>{};
+
+  Map<String, dynamic>? get scientificScheduleMeta =>
+      _multiStrategy['scientific_schedule'] is Map<String, dynamic>
+          ? _multiStrategy['scientific_schedule'] as Map<String, dynamic>
+          : null;
+
+  Map<String, dynamic>? get competitionTarget =>
+      raw['competition_target'] is Map<String, dynamic>
+          ? raw['competition_target'] as Map<String, dynamic>
+          : (_examsList.isNotEmpty && _examsList.first['competition_target'] is Map<String, dynamic>
+              ? _examsList.first['competition_target'] as Map<String, dynamic>
+              : null);
+
+  List<Map<String, dynamic>> get _examsList {
+    final rows = raw['exams'];
+    if (rows is! List) return const <Map<String, dynamic>>[];
+    return rows.whereType<Map<String, dynamic>>().toList(growable: false);
+  }
+
+  List<Map<String, dynamic>> get examSummaries => _examsList;
+
+  List<Map<String, dynamic>> get perExamBudget {
+    final rows = _multiStrategy['per_exam_budget'];
+    if (rows is! List) return const <Map<String, dynamic>>[];
+    return rows.whereType<Map<String, dynamic>>().toList(growable: false);
+  }
+
+  List<Map<String, dynamic>> get scientificSchedule {
+    final sched = _multiStrategy['scientific_schedule'];
+    if (sched is List) {
+      return sched.whereType<Map<String, dynamic>>().toList(growable: false);
+    }
+    if (sched is Map<String, dynamic> && sched['slots'] is List) {
+      return (sched['slots'] as List)
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
+  List<Map<String, dynamic>> get upcomingAlerts {
+    final rows = _multiStrategy['upcoming_alerts'];
+    if (rows is! List) return const <Map<String, dynamic>>[];
+    return rows.whereType<Map<String, dynamic>>().toList(growable: false);
+  }
+
+  List<Map<String, dynamic>> get commitments {
+    final rows = _multiStrategy['commitments'];
+    if (rows is! List) return const <Map<String, dynamic>>[];
+    return rows.whereType<Map<String, dynamic>>().toList(growable: false);
+  }
+
+  List<Map<String, dynamic>> get topicOverlaps {
+    final rows = _multiStrategy['overlaps'];
+    if (rows is! List) return const <Map<String, dynamic>>[];
+    return rows.whereType<Map<String, dynamic>>().toList(growable: false);
+  }
+
+  Map<String, dynamic>? get diagnostics =>
+      raw['diagnostics'] is Map<String, dynamic>
+          ? raw['diagnostics'] as Map<String, dynamic>
+          : null;
+
+  bool get isBetaFreeEnabled {
+    final beta = raw['beta_access'];
+    return beta is Map &&
+        (beta['is_beta_free'] == true || beta['free_for_beta'] == true);
+  }
+
   /// Readiness verdict, published only by the server.
   String? get readinessVerdict => _stringOf(raw['verdict']);
   int get readinessPercent => _intOf(raw['readiness_percent']) ?? 0;

@@ -15,6 +15,12 @@ abstract class TutorRepository implements LearningAnalyticsSource {
     String topic,
   });
 
+  Future<TutorChatResult> personalTutorMessage(
+    String message, {
+    String? conversationId,
+    String surface,
+  });
+
   // Plan
   Future<TutorPlan> getPlan();
   Future<TutorToday> getToday();

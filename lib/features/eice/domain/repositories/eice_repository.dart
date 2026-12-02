@@ -37,4 +37,8 @@ abstract class EiceRepository {
 
   /// `PUT /quiz/sprint/{questionId}/grade`
   Future<bool> gradeSprint(String questionId, int grade);
+
+  Future<EicePayload?> createExam(Map<String, dynamic> payload, {String? idempotencyKey});
+  Future<EicePayload?> upsertCommitment(Map<String, dynamic> payload, {String? idempotencyKey});
+  Future<EicePayload?> createVerificationAttempt(Map<String, dynamic> payload, {String? idempotencyKey});
 }
