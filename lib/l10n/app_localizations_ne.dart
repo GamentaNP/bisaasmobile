@@ -228,6 +228,10 @@ class AppLocalizationsNe extends AppLocalizations {
       'सबै सुविधा खोल्न आफ्नो इमेल प्रमाणित गर्नुहोस्।';
 
   @override
+  String get authRegistrationVerifyNotice =>
+      'खाता बन्यो। साइन इन गर्नुअघि आफ्नो इमेल जाँचेर प्रमाणित गर्नुहोस्।';
+
+  @override
   String get authSplashTagline => 'बिसास इन्जिनियरिङ लर्निङ इकोसिस्टम';
 
   @override
@@ -5156,4 +5160,327 @@ class AppLocalizationsNe extends AppLocalizations {
   String eiceReadinessMetrics(Object accuracy, Object bkt, Object ci) {
     return '$accuracy% · BKT $bkt · CI ±$ci';
   }
+
+  @override
+  String get commonStarting => 'सुरु हुँदैछ...';
+
+  @override
+  String get commonStart => 'सुरु गर्नुहोस्';
+
+  @override
+  String get eiceAskAiCoach => 'AI कोचलाई सोध्नुहोस्';
+
+  @override
+  String get eiceAddExamGoal => 'परीक्षा लक्ष्य थप्नुहोस्';
+
+  @override
+  String get eiceNewExamGoal => 'नयाँ परीक्षा लक्ष्य';
+
+  @override
+  String get eicePlanViaAiCoach => 'AI कोचबाट योजना बनाउनुहोस्';
+
+  @override
+  String get eiceBetaActiveBanner =>
+      'निःशुल्क बीटा पहुँच सक्रिय छ — पूर्ण AI कोचिङ, प्रमाणीकरण र बहु-कोर्स सुविधा खुला छन्।';
+
+  @override
+  String get eiceCompetitionTarget => 'प्रतिस्पर्धा लक्ष्य र अभ्यास भार';
+
+  @override
+  String eiceCompetitionSummary(
+    Object posts,
+    Object applicants,
+    Object accuracy,
+  ) {
+    return 'पद: $posts · आवेदक: $applicants · लक्ष्य शुद्धता: $accuracy%';
+  }
+
+  @override
+  String get eiceMultiCourseSplit => 'बहु-कोर्स दैनिक बाँडफाँड';
+
+  @override
+  String eiceTrackBudgetChip(Object track, Object questions, Object minutes) {
+    return '$track: $questions प्रश्न · $minutes मि.';
+  }
+
+  @override
+  String get eiceScientificWindows => 'वैज्ञानिक अध्ययन समय (स्थानीय समय)';
+
+  @override
+  String eiceStudyWindowRow(
+    Object window,
+    Object label,
+    Object minutes,
+    Object questions,
+  ) {
+    return '$window · $label ($minutes मि. · $questions प्रश्न)';
+  }
+
+  @override
+  String eiceTeacherAuditGap(Object gap) {
+    return 'शिक्षक जाँच: दाबी र प्रमाण बीच $gap% अन्तर';
+  }
+
+  @override
+  String get eiceDailyContractTitle => 'दैनिक वाचा र दाबी प्रमाणीकरण';
+
+  @override
+  String eiceCommitmentSummary(
+    Object date,
+    Object due,
+    Object done,
+    Object total,
+    Object status,
+  ) {
+    return '$date · समय $due · $done/$total प्रश्न ($status)';
+  }
+
+  @override
+  String get eiceVerifyClaimQuiz => 'दाबी जाँच क्विज';
+
+  @override
+  String get eiceLockTodayTarget => 'आजको लक्ष्य लक गर्नुहोस्';
+
+  @override
+  String get eiceContractLockedSnack => 'आजको स्थानीय अध्ययन वाचा लक गरियो!';
+
+  @override
+  String get eiceDefaultGoalName => 'सिभिल इन्जिनियरिङ लक्ष्य';
+
+  @override
+  String get eiceGoalSheetTitle =>
+      'परीक्षा लक्ष्य र कार्य तालिका सेट गर्नुहोस्';
+
+  @override
+  String get eiceEditGoalSheetTitle =>
+      'परीक्षा लक्ष्य र तालिका सम्पादन गर्नुहोस्';
+
+  @override
+  String get eiceEditGoalTooltip => 'लक्ष्य सम्पादन';
+
+  @override
+  String get eiceDeleteGoalTooltip => 'लक्ष्य हटाउनुहोस्';
+
+  @override
+  String get eiceDeleteGoalTitle => 'परीक्षा लक्ष्य हटाउने?';
+
+  @override
+  String eiceDeleteGoalMessage(Object name) {
+    return '$name लाई सक्रिय अध्ययन योजनाबाट हटाउने?';
+  }
+
+  @override
+  String get eiceDeleteGoalConfirm => 'हटाउनुहोस्';
+
+  @override
+  String get eiceGoalDeletedSnack => 'परीक्षा लक्ष्य हटाइयो।';
+
+  @override
+  String get eiceCourseTrackLabel => 'कोर्स / ट्र्याक';
+
+  @override
+  String get eiceTargetExamNameLabel => 'लक्ष्य परीक्षा नाम';
+
+  @override
+  String get eiceExamDateLabel => 'परीक्षा मिति (YYYY-MM-DD)';
+
+  @override
+  String get eiceDailyMinutesLabel => 'दैनिक मिनेट';
+
+  @override
+  String get eiceDailyQuestionsLabel => 'दैनिक प्रश्न';
+
+  @override
+  String get eiceVacantPostsLabel => 'रिक्त पद (जस्तै 50)';
+
+  @override
+  String get eiceApplicantsLabel => 'आवेदक (जस्तै 10000)';
+
+  @override
+  String get eiceRoutineLabel => 'काम / अध्ययन दिनचर्या';
+
+  @override
+  String get eiceRoutineStudent => 'पूर्णकालीन विद्यार्थी';
+
+  @override
+  String get eiceRoutineWorking => 'कामकाजी पेशेवर';
+
+  @override
+  String get eiceJobStartLabel => 'काम सुरु (HH:MM)';
+
+  @override
+  String get eiceJobEndLabel => 'काम समाप्त (HH:MM)';
+
+  @override
+  String get eicePeakFocusLabel => 'उच्च एकाग्रता समय';
+
+  @override
+  String get eicePeakMorning => 'बिहानी (प्रभातकाल उच्च)';
+
+  @override
+  String get eicePeakNight => 'रात्रिकाल (साँझ/रात उच्च)';
+
+  @override
+  String get eiceSavingGoal => 'लक्ष्य सुरक्षित हुँदैछ...';
+
+  @override
+  String get eiceSaveAndBuildSchedule =>
+      'लक्ष्य सुरक्षित गरी तालिका बनाउनुहोस्';
+
+  @override
+  String get eiceUpdateGoalButton => 'लक्ष्य अद्यावधिक गरी योजना बनाउनुहोस्';
+
+  @override
+  String get eiceCommitSheetTitle => 'आजको अध्ययन लक्ष्य लक गर्नुहोस्';
+
+  @override
+  String get eiceTargetTimeLabel => 'लक्ष्य समय सीमा (HH:MM)';
+
+  @override
+  String get eiceRequiredQuestionsLabel => 'आवश्यक प्रश्न';
+
+  @override
+  String get eiceRequiredMinutesLabel => 'आवश्यक मिनेट';
+
+  @override
+  String flipClockTimezoneBadge(Object tz) {
+    return 'स्थानीय · $tz';
+  }
+
+  @override
+  String analyticsStartDrillError(Object error) {
+    return 'लक्षित अभ्यास सुरु गर्न सकिएन: $error';
+  }
+
+  @override
+  String get analyticsBetaActiveBanner =>
+      'निःशुल्क बीटा मोड सक्रिय छ — प्रश्न-प्रकार र प्रमाणीकरण अभ्यास खुला छन्।';
+
+  @override
+  String get analyticsClaimVsProofTitle => 'दाबी र प्रमाण जाँच';
+
+  @override
+  String analyticsClaimVsProofSummary(
+    Object claimed,
+    Object verified,
+    Object gap,
+  ) {
+    return 'दाबी: $claimed% · प्रमाणित: $verified% · अन्तर: $gap%';
+  }
+
+  @override
+  String get analyticsVerifyClaimedTopics => 'दाबी गरिएका विषय जाँच्नुहोस्';
+
+  @override
+  String get analyticsQuestionFormatsTitle => 'बलियो र कमजोर प्रश्न ढाँचा';
+
+  @override
+  String analyticsFormatStats(
+    Object correct,
+    Object total,
+    Object band,
+    Object avgTime,
+  ) {
+    return '$correct/$total सही · $band$avgTime';
+  }
+
+  @override
+  String analyticsDrillCta(Object accuracy) {
+    return '$accuracy% · 10 प्रश्न';
+  }
+
+  @override
+  String get analyticsAskCoachWeaknesses => 'कमजोरी बारे AI कोचलाई सोध्नुहोस्';
+
+  @override
+  String coursesEnrollError(Object error) {
+    return 'नामांकन अद्यावधिक गर्न सकिएन: $error';
+  }
+
+  @override
+  String coursesTabAll(Object count) {
+    return 'सबै ($count)';
+  }
+
+  @override
+  String coursesTabEnrolled(Object count) {
+    return 'भर्ना भएका ($count)';
+  }
+
+  @override
+  String coursesCardMeta(Object questions, Object meta) {
+    return '$questions प्रश्न · $meta';
+  }
+
+  @override
+  String coursesMetaTocNodes(Object count) {
+    return '$count विषय खण्ड';
+  }
+
+  @override
+  String coursesMetaChapters(Object count) {
+    return '$count अध्याय';
+  }
+
+  @override
+  String get coursesEnrolledBadge => 'भर्ना भयो ✓';
+
+  @override
+  String get coursesEnrollButton => '+ भर्ना हुनुहोस्';
+
+  @override
+  String get coursesBookIndexTooltip => 'पुस्तक-सूची पाठ्यक्रम';
+
+  @override
+  String syllabusStartQuizError(Object scope, Object error) {
+    return '$scope क्विज सुरु गर्न सकिएन: $error';
+  }
+
+  @override
+  String get syllabusMicro10Qs => 'माइक्रो १० प्रश्न';
+
+  @override
+  String get syllabusChapterTest => 'अध्याय परीक्षा';
+
+  @override
+  String get syllabusVerifyClaim => 'दाबी जाँच्नुहोस्';
+
+  @override
+  String get doubtDefaultReply => 'यस अवधारणाको विस्तृत व्याख्या यहाँ छ।';
+
+  @override
+  String get doubtSheetTitle => 'AI शंका र गल्ती कोच';
+
+  @override
+  String get doubtSheetSubtitle => 'तपाईंको गल्ती, कमजोर प्रश्न र दाबी बुझ्छ';
+
+  @override
+  String get doubtInputHint => 'किन भयो वा अभ्यास सेट सोध्नुहोस्...';
+
+  @override
+  String get tutorChipEngGoal => '३ महिने इन्जिनियरिङ लक्ष्य (५० पद)';
+
+  @override
+  String get tutorChipVerifyClaim => 'मेरो दाबी गरिएको प्रगति जाँच्नुहोस्';
+
+  @override
+  String get tutorActionPlanner => 'योजनाकार';
+
+  @override
+  String get quizAskAiDeepen => 'अवधारणा बुझ्न AI सोध्नुहोस्';
+
+  @override
+  String get quizAskAiMistake => 'गल्ती बारे AI लाई सोध्नुहोस्';
+
+  @override
+  String get quizAskAiDoubt => 'AI लाई शंका सोध्नुहोस्';
+
+  @override
+  String get quizAskAi => 'AI सोध्नुहोस्';
+
+  @override
+  String get practiceAskAiCompanion => 'अड्किनुभयो? AI शंका साथीलाई सोध्नुहोस्';
+
+  @override
+  String get quizAskAiWhyMissed => 'किन गल्ती भयो AI लाई सोध्नुहोस्';
 }

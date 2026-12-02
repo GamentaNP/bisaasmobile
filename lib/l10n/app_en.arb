@@ -115,6 +115,7 @@
     }
   },
   "authVerifyEmailBanner": "Verify your email to unlock every feature.",
+  "authRegistrationVerifyNotice": "Account created. Check your email and verify it before signing in.",
   "authSplashTagline": "BiSaaS Engineering Learning Ecosystem",
   "authInvalidEmail": "Enter a valid email",
   "onboardingStepOf": "Step {current} of {total}",
@@ -3690,5 +3691,271 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "commonStarting": "Starting...",
+  "commonStart": "Start",
+  "eiceAskAiCoach": "Ask AI Coach",
+  "eiceAddExamGoal": "Add Exam Goal",
+  "eiceNewExamGoal": "New Exam Goal",
+  "eicePlanViaAiCoach": "Plan via AI Coach",
+  "eiceBetaActiveBanner": "Free Beta Access active — full AI coaching, verification & multi-course tools unlocked.",
+  "eiceCompetitionTarget": "Competition Target & Training Load",
+  "eiceCompetitionSummary": "Posts: {posts} · Applicants: {applicants} · Target Accuracy: {accuracy}%",
+  "@eiceCompetitionSummary": {
+    "placeholders": {
+      "posts": {
+        "type": "Object"
+      },
+      "applicants": {
+        "type": "Object"
+      },
+      "accuracy": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceMultiCourseSplit": "Multi-Course Daily Split",
+  "eiceTrackBudgetChip": "{track}: {questions} Qs · {minutes}m",
+  "@eiceTrackBudgetChip": {
+    "placeholders": {
+      "track": {
+        "type": "Object"
+      },
+      "questions": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceScientificWindows": "Scientific Study Windows (Local Time)",
+  "eiceStudyWindowRow": "{window} · {label} ({minutes}m · {questions} Qs)",
+  "@eiceStudyWindowRow": {
+    "placeholders": {
+      "window": {
+        "type": "Object"
+      },
+      "label": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      },
+      "questions": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceTeacherAuditGap": "Teacher Audit: Claim vs Proof Gap {gap}%",
+  "@eiceTeacherAuditGap": {
+    "placeholders": {
+      "gap": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceDailyContractTitle": "Daily Contract & Claim Verification",
+  "eiceCommitmentSummary": "{date} · Due {due} · {done}/{total} Qs ({status})",
+  "@eiceCommitmentSummary": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      },
+      "due": {
+        "type": "Object"
+      },
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      },
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceVerifyClaimQuiz": "Verify Claim Quiz",
+  "eiceLockTodayTarget": "Lock Today's Target",
+  "eiceContractLockedSnack": "Today's local study contract locked!",
+  "eiceDefaultGoalName": "Civil Engineering Goal",
+  "eiceGoalSheetTitle": "Set Exam Goal & Work Routine",
+  "eiceEditGoalSheetTitle": "Edit Exam Goal & Schedule",
+  "eiceEditGoalTooltip": "Edit Goal",
+  "eiceDeleteGoalTooltip": "Delete Goal",
+  "eiceDeleteGoalTitle": "Remove exam goal?",
+  "eiceDeleteGoalMessage": "Remove {name} from your active study planner?",
+  "@eiceDeleteGoalMessage": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceDeleteGoalConfirm": "Remove",
+  "eiceGoalDeletedSnack": "Exam goal removed.",
+  "eiceCourseTrackLabel": "Course / Track",
+  "eiceTargetExamNameLabel": "Target Exam Name",
+  "eiceExamDateLabel": "Exam Date (YYYY-MM-DD)",
+  "eiceDailyMinutesLabel": "Daily Minutes",
+  "eiceDailyQuestionsLabel": "Daily Qs",
+  "eiceVacantPostsLabel": "Vacant Posts (e.g. 50)",
+  "eiceApplicantsLabel": "Applicants (e.g. 10000)",
+  "eiceRoutineLabel": "Job / Study Routine",
+  "eiceRoutineStudent": "Full-time Student",
+  "eiceRoutineWorking": "Working Professional",
+  "eiceJobStartLabel": "Job Start (HH:MM)",
+  "eiceJobEndLabel": "Job End (HH:MM)",
+  "eicePeakFocusLabel": "Peak Biological Focus",
+  "eicePeakMorning": "Early Bird (Morning Peak)",
+  "eicePeakNight": "Night Owl (Late Peak)",
+  "eiceSavingGoal": "Saving Goal...",
+  "eiceSaveAndBuildSchedule": "Save Goal & Build Schedule",
+  "eiceUpdateGoalButton": "Update Goal & Rebuild Plan",
+  "eiceCommitSheetTitle": "Lock Today's Study Target",
+  "eiceTargetTimeLabel": "Target Cutoff Time (HH:MM)",
+  "eiceRequiredQuestionsLabel": "Required Questions",
+  "eiceRequiredMinutesLabel": "Required Minutes",
+  "flipClockTimezoneBadge": "LOCAL · {tz}",
+  "@flipClockTimezoneBadge": {
+    "placeholders": {
+      "tz": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsStartDrillError": "Could not start targeted drill: {error}",
+  "@analyticsStartDrillError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsBetaActiveBanner": "Free Beta Mode Active — targeted question-type & verification drills are unlocked for beta testing.",
+  "analyticsClaimVsProofTitle": "Claim vs Proof Audit",
+  "analyticsClaimVsProofSummary": "Claimed: {claimed}% · Verified: {verified}% · Gap: {gap}%",
+  "@analyticsClaimVsProofSummary": {
+    "placeholders": {
+      "claimed": {
+        "type": "Object"
+      },
+      "verified": {
+        "type": "Object"
+      },
+      "gap": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsVerifyClaimedTopics": "Verify Claimed Topics",
+  "analyticsQuestionFormatsTitle": "Strong & Weak Question Formats",
+  "analyticsFormatStats": "{correct}/{total} correct · {band}{avgTime}",
+  "@analyticsFormatStats": {
+    "placeholders": {
+      "correct": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      },
+      "band": {
+        "type": "Object"
+      },
+      "avgTime": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsDrillCta": "{accuracy}% · 10Q",
+  "@analyticsDrillCta": {
+    "placeholders": {
+      "accuracy": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsAskCoachWeaknesses": "Ask AI Coach About Weaknesses",
+  "coursesEnrollError": "Could not update enrollment: {error}",
+  "@coursesEnrollError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesTabAll": "All ({count})",
+  "@coursesTabAll": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesTabEnrolled": "Enrolled ({count})",
+  "@coursesTabEnrolled": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesCardMeta": "{questions} Qs · {meta}",
+  "@coursesCardMeta": {
+    "placeholders": {
+      "questions": {
+        "type": "Object"
+      },
+      "meta": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesMetaTocNodes": "{count} TOC nodes",
+  "@coursesMetaTocNodes": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesMetaChapters": "{count} chapters",
+  "@coursesMetaChapters": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesEnrolledBadge": "Enrolled ✓",
+  "coursesEnrollButton": "+ Enroll",
+  "coursesBookIndexTooltip": "Book-Index Syllabus",
+  "syllabusStartQuizError": "Could not start {scope} quiz: {error}",
+  "@syllabusStartQuizError": {
+    "placeholders": {
+      "scope": {
+        "type": "Object"
+      },
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "syllabusMicro10Qs": "Micro 10 Qs",
+  "syllabusChapterTest": "Chapter Test",
+  "syllabusVerifyClaim": "Verify Claim",
+  "doubtDefaultReply": "Here is a breakdown of this concept.",
+  "doubtSheetTitle": "AI Doubt & Mistake Coach",
+  "doubtSheetSubtitle": "Understands your mistake, weak question formats & claims",
+  "doubtInputHint": "Ask why or ask for a practice set...",
+  "tutorChipEngGoal": "Set 3-mo Engineering goal (50 posts)",
+  "tutorChipVerifyClaim": "Verify my claimed syllabus progress",
+  "tutorActionPlanner": "Planner",
+  "quizAskAiDeepen": "Ask AI to Deepen Concept",
+  "quizAskAiMistake": "Ask AI Doubt on Mistake",
+  "quizAskAiDoubt": "Ask AI Doubt",
+  "quizAskAi": "Ask AI",
+  "practiceAskAiCompanion": "Stuck? Ask AI Doubt Companion",
+  "quizAskAiWhyMissed": "Ask AI Why I Missed This"
 }

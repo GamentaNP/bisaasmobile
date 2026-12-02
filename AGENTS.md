@@ -64,17 +64,22 @@ actually published zero rows. The helpers that enforce this live in
 A controller catches the throw and renders an error **with a retry**; it must
 never convert the failure into "you have no rows".
 
-### Offline — read-cache today; the write outbox is built but unwired
+### Offline — quiz read-cache only; calculator-snapshot outbox is live
 
 Offline the app serves the prefetched daily-quiz pack (`DailyQuizPrefetcher` →
-Drift) and the envelope response cache. The **write** path (`core/sync/`:
-`SyncQueueService`, `SyncManager`, `SyncWorker`, `sync_queue_table`) is fully
-built and **deliberately has nothing enqueued into it** (`unwired_tables_test.dart`
-pins that). Quiz grading is server-authoritative, so a replayed answer would be
-a lie the server never scored. The founder decision is settled: offline
-answering stays read-cache only. Do NOT wire `.enqueue()` without reversing
-that decision in writing. Queued rows are tenant-bound (`sync_queue.tenant_id`)
-and a mismatched row is dropped at drain, never replayed cross-tenant.
+Drift) and the envelope response cache. **Quiz answering stays read-cache
+only**: grading is server-authoritative, so a replayed answer would be a lie the
+server never scored, and no attempt or answer is written locally.
+
+The former "write outbox is deliberately unwired" decision was reversed in
+writing on 2026-12-02: `CalculatorRepositoryImpl` is the one producer
+(`test/core/storage/unwired_tables_test.dart` pins the count), enqueuing one
+snapshot per calculation into `core/sync/`; `SyncManager` drains it to
+`PUT /api/v1/calculation-snapshots`. This reversal covers calculator snapshots
+only — do not use it to queue quiz answers. Every row captures the selected
+tenant at enqueue (`TenantStore.read()`); a row with no tenant, or one minted
+under another tenant, is dropped at drain rather than replayed under the
+current credential.
 
 ## Local backend reference
 

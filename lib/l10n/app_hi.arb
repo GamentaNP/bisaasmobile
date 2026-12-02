@@ -115,6 +115,7 @@
     }
   },
   "authVerifyEmailBanner": "सभी सुविधाएं खोलने के लिए अपना ईमेल सत्यापित करें।",
+  "authRegistrationVerifyNotice": "खाता बन गया। साइन इन करने से पहले अपना ईमेल जांचकर सत्यापित करें।",
   "authSplashTagline": "बिसास इंजीनियरिंग लर्निंग इकोसिस्टम",
   "authInvalidEmail": "मान्य ईमेल दर्ज करें",
   "onboardingStepOf": "चरण {current} / {total}",
@@ -3690,5 +3691,271 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "commonStarting": "शुरू हो रहा है...",
+  "commonStart": "शुरू करें",
+  "eiceAskAiCoach": "AI कोच से पूछें",
+  "eiceAddExamGoal": "परीक्षा लक्ष्य जोड़ें",
+  "eiceNewExamGoal": "नया परीक्षा लक्ष्य",
+  "eicePlanViaAiCoach": "AI कोच से योजना बनाएं",
+  "eiceBetaActiveBanner": "निःशुल्क बीटा एक्सेस सक्रिय है — पूर्ण AI कोचिंग, सत्यापन और बहु-कोर्स सुविधाएं अनलॉक हैं।",
+  "eiceCompetitionTarget": "प्रतिस्पर्धा लक्ष्य और अभ्यास भार",
+  "eiceCompetitionSummary": "पद: {posts} · आवेदक: {applicants} · लक्ष्य सटीकता: {accuracy}%",
+  "@eiceCompetitionSummary": {
+    "placeholders": {
+      "posts": {
+        "type": "Object"
+      },
+      "applicants": {
+        "type": "Object"
+      },
+      "accuracy": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceMultiCourseSplit": "बहु-कोर्स दैनिक विभाजन",
+  "eiceTrackBudgetChip": "{track}: {questions} प्रश्न · {minutes} मि.",
+  "@eiceTrackBudgetChip": {
+    "placeholders": {
+      "track": {
+        "type": "Object"
+      },
+      "questions": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceScientificWindows": "वैज्ञानिक अध्ययन समय (स्थानीय समय)",
+  "eiceStudyWindowRow": "{window} · {label} ({minutes} मि. · {questions} प्रश्न)",
+  "@eiceStudyWindowRow": {
+    "placeholders": {
+      "window": {
+        "type": "Object"
+      },
+      "label": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      },
+      "questions": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceTeacherAuditGap": "शिक्षक जांच: दावा और प्रमाण में {gap}% अंतर",
+  "@eiceTeacherAuditGap": {
+    "placeholders": {
+      "gap": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceDailyContractTitle": "दैनिक अनुबंध और दावा सत्यापन",
+  "eiceCommitmentSummary": "{date} · समय {due} · {done}/{total} प्रश्न ({status})",
+  "@eiceCommitmentSummary": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      },
+      "due": {
+        "type": "Object"
+      },
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      },
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceVerifyClaimQuiz": "दावा जांच क्विज़",
+  "eiceLockTodayTarget": "आज का लक्ष्य लॉक करें",
+  "eiceContractLockedSnack": "आज का स्थानीय अध्ययन अनुबंध लॉक हो गया!",
+  "eiceDefaultGoalName": "सिविल इंजीनियरिंग लक्ष्य",
+  "eiceGoalSheetTitle": "परीक्षा लक्ष्य और कार्य दिनचर्या सेट करें",
+  "eiceEditGoalSheetTitle": "परीक्षा लक्ष्य और शेड्यूल संपादित करें",
+  "eiceEditGoalTooltip": "लक्ष्य संपादित करें",
+  "eiceDeleteGoalTooltip": "लक्ष्य हटाएं",
+  "eiceDeleteGoalTitle": "परीक्षा लक्ष्य हटाएं?",
+  "eiceDeleteGoalMessage": "क्या {name} को अपने सक्रिय अध्ययन प्लानर से हटाएं?",
+  "@eiceDeleteGoalMessage": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "eiceDeleteGoalConfirm": "हटाएं",
+  "eiceGoalDeletedSnack": "परीक्षा लक्ष्य हटाया गया।",
+  "eiceCourseTrackLabel": "कोर्स / ट्रैक",
+  "eiceTargetExamNameLabel": "लक्ष्य परीक्षा नाम",
+  "eiceExamDateLabel": "परीक्षा तिथि (YYYY-MM-DD)",
+  "eiceDailyMinutesLabel": "दैनिक मिनट",
+  "eiceDailyQuestionsLabel": "दैनिक प्रश्न",
+  "eiceVacantPostsLabel": "रिक्त पद (जैसे 50)",
+  "eiceApplicantsLabel": "आवेदक (जैसे 10000)",
+  "eiceRoutineLabel": "नौकरी / अध्ययन दिनचर्या",
+  "eiceRoutineStudent": "पूर्णकालिक छात्र",
+  "eiceRoutineWorking": "कार्यरत पेशेवर",
+  "eiceJobStartLabel": "काम शुरू (HH:MM)",
+  "eiceJobEndLabel": "काम समाप्त (HH:MM)",
+  "eicePeakFocusLabel": "उच्च एकाग्रता समय",
+  "eicePeakMorning": "सुबह (प्रातःकालीन पीक)",
+  "eicePeakNight": "रात्रि (देर शाम/रात पीक)",
+  "eiceSavingGoal": "लक्ष्य सहेजा जा रहा है...",
+  "eiceSaveAndBuildSchedule": "लक्ष्य सहेजें और शेड्यूल बनाएं",
+  "eiceUpdateGoalButton": "लक्ष्य अपडेट करें और प्लान बनाएं",
+  "eiceCommitSheetTitle": "आज का अध्ययन लक्ष्य लॉक करें",
+  "eiceTargetTimeLabel": "लक्ष्य समय सीमा (HH:MM)",
+  "eiceRequiredQuestionsLabel": "आवश्यक प्रश्न",
+  "eiceRequiredMinutesLabel": "आवश्यक मिनट",
+  "flipClockTimezoneBadge": "स्थानीय · {tz}",
+  "@flipClockTimezoneBadge": {
+    "placeholders": {
+      "tz": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsStartDrillError": "लक्षित अभ्यास शुरू नहीं हो सका: {error}",
+  "@analyticsStartDrillError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsBetaActiveBanner": "निःशुल्क बीटा मोड सक्रिय है — प्रश्न-प्रकार और सत्यापन अभ्यास अनलॉक हैं।",
+  "analyticsClaimVsProofTitle": "दावा बनाम प्रमाण जांच",
+  "analyticsClaimVsProofSummary": "दावा: {claimed}% · सत्यापित: {verified}% · अंतर: {gap}%",
+  "@analyticsClaimVsProofSummary": {
+    "placeholders": {
+      "claimed": {
+        "type": "Object"
+      },
+      "verified": {
+        "type": "Object"
+      },
+      "gap": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsVerifyClaimedTopics": "दावा किए गए विषय जांचें",
+  "analyticsQuestionFormatsTitle": "मजबूत और कमजोर प्रश्न प्रारूप",
+  "analyticsFormatStats": "{correct}/{total} सही · {band}{avgTime}",
+  "@analyticsFormatStats": {
+    "placeholders": {
+      "correct": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      },
+      "band": {
+        "type": "Object"
+      },
+      "avgTime": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsDrillCta": "{accuracy}% · 10 प्रश्न",
+  "@analyticsDrillCta": {
+    "placeholders": {
+      "accuracy": {
+        "type": "Object"
+      }
+    }
+  },
+  "analyticsAskCoachWeaknesses": "कमजोरियों के बारे में AI कोच से पूछें",
+  "coursesEnrollError": "नामांकन अपडेट नहीं हो सका: {error}",
+  "@coursesEnrollError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesTabAll": "सभी ({count})",
+  "@coursesTabAll": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesTabEnrolled": "नामांकित ({count})",
+  "@coursesTabEnrolled": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesCardMeta": "{questions} प्रश्न · {meta}",
+  "@coursesCardMeta": {
+    "placeholders": {
+      "questions": {
+        "type": "Object"
+      },
+      "meta": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesMetaTocNodes": "{count} विषय नोड्स",
+  "@coursesMetaTocNodes": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesMetaChapters": "{count} अध्याय",
+  "@coursesMetaChapters": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "coursesEnrolledBadge": "नामांकित ✓",
+  "coursesEnrollButton": "+ नामांकन करें",
+  "coursesBookIndexTooltip": "पुस्तक-सूची पाठ्यक्रम",
+  "syllabusStartQuizError": "{scope} क्विज़ शुरू नहीं हो सका: {error}",
+  "@syllabusStartQuizError": {
+    "placeholders": {
+      "scope": {
+        "type": "Object"
+      },
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "syllabusMicro10Qs": "माइक्रो 10 प्रश्न",
+  "syllabusChapterTest": "अध्याय परीक्षण",
+  "syllabusVerifyClaim": "दावा जांचें",
+  "doubtDefaultReply": "इस अवधारणा का विवरण यहाँ है।",
+  "doubtSheetTitle": "AI संदेह और त्रुटि कोच",
+  "doubtSheetSubtitle": "आपकी गलती, कमजोर प्रश्न और दावे समझता है",
+  "doubtInputHint": "कारण पूछें या अभ्यास सेट मांगें...",
+  "tutorChipEngGoal": "3 माह इंजीनियरिंग लक्ष्य (50 पद)",
+  "tutorChipVerifyClaim": "मेरी दावा की गई प्रगति जांचें",
+  "tutorActionPlanner": "प्लानर",
+  "quizAskAiDeepen": "अवधारणा गहराई से समझने के लिए AI से पूछें",
+  "quizAskAiMistake": "गलती पर AI से संदेह पूछें",
+  "quizAskAiDoubt": "AI से संदेह पूछें",
+  "quizAskAi": "AI से पूछें",
+  "practiceAskAiCompanion": "अटक गए? AI संदेह साथी से पूछें",
+  "quizAskAiWhyMissed": "AI से पूछें कि यह क्यों गलत हुआ"
 }

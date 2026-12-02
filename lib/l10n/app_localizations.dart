@@ -496,6 +496,12 @@ abstract class AppLocalizations {
   /// **'Verify your email to unlock every feature.'**
   String get authVerifyEmailBanner;
 
+  /// No description provided for @authRegistrationVerifyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created. Check your email and verify it before signing in.'**
+  String get authRegistrationVerifyNotice;
+
   /// No description provided for @authSplashTagline.
   ///
   /// In en, this message translates to:
@@ -8791,6 +8797,546 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{accuracy}% · BKT {bkt} · CI ±{ci}'**
   String eiceReadinessMetrics(Object accuracy, Object bkt, Object ci);
+
+  /// No description provided for @commonStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting...'**
+  String get commonStarting;
+
+  /// No description provided for @commonStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get commonStart;
+
+  /// No description provided for @eiceAskAiCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI Coach'**
+  String get eiceAskAiCoach;
+
+  /// No description provided for @eiceAddExamGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Exam Goal'**
+  String get eiceAddExamGoal;
+
+  /// No description provided for @eiceNewExamGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'New Exam Goal'**
+  String get eiceNewExamGoal;
+
+  /// No description provided for @eicePlanViaAiCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan via AI Coach'**
+  String get eicePlanViaAiCoach;
+
+  /// No description provided for @eiceBetaActiveBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Beta Access active — full AI coaching, verification & multi-course tools unlocked.'**
+  String get eiceBetaActiveBanner;
+
+  /// No description provided for @eiceCompetitionTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Competition Target & Training Load'**
+  String get eiceCompetitionTarget;
+
+  /// No description provided for @eiceCompetitionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts: {posts} · Applicants: {applicants} · Target Accuracy: {accuracy}%'**
+  String eiceCompetitionSummary(
+    Object posts,
+    Object applicants,
+    Object accuracy,
+  );
+
+  /// No description provided for @eiceMultiCourseSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-Course Daily Split'**
+  String get eiceMultiCourseSplit;
+
+  /// No description provided for @eiceTrackBudgetChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{track}: {questions} Qs · {minutes}m'**
+  String eiceTrackBudgetChip(Object track, Object questions, Object minutes);
+
+  /// No description provided for @eiceScientificWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Scientific Study Windows (Local Time)'**
+  String get eiceScientificWindows;
+
+  /// No description provided for @eiceStudyWindowRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{window} · {label} ({minutes}m · {questions} Qs)'**
+  String eiceStudyWindowRow(
+    Object window,
+    Object label,
+    Object minutes,
+    Object questions,
+  );
+
+  /// No description provided for @eiceTeacherAuditGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher Audit: Claim vs Proof Gap {gap}%'**
+  String eiceTeacherAuditGap(Object gap);
+
+  /// No description provided for @eiceDailyContractTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Contract & Claim Verification'**
+  String get eiceDailyContractTitle;
+
+  /// No description provided for @eiceCommitmentSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · Due {due} · {done}/{total} Qs ({status})'**
+  String eiceCommitmentSummary(
+    Object date,
+    Object due,
+    Object done,
+    Object total,
+    Object status,
+  );
+
+  /// No description provided for @eiceVerifyClaimQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Claim Quiz'**
+  String get eiceVerifyClaimQuiz;
+
+  /// No description provided for @eiceLockTodayTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock Today\'s Target'**
+  String get eiceLockTodayTarget;
+
+  /// No description provided for @eiceContractLockedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s local study contract locked!'**
+  String get eiceContractLockedSnack;
+
+  /// No description provided for @eiceDefaultGoalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Civil Engineering Goal'**
+  String get eiceDefaultGoalName;
+
+  /// No description provided for @eiceGoalSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Exam Goal & Work Routine'**
+  String get eiceGoalSheetTitle;
+
+  /// No description provided for @eiceEditGoalSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Exam Goal & Schedule'**
+  String get eiceEditGoalSheetTitle;
+
+  /// No description provided for @eiceEditGoalTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Goal'**
+  String get eiceEditGoalTooltip;
+
+  /// No description provided for @eiceDeleteGoalTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Goal'**
+  String get eiceDeleteGoalTooltip;
+
+  /// No description provided for @eiceDeleteGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove exam goal?'**
+  String get eiceDeleteGoalTitle;
+
+  /// No description provided for @eiceDeleteGoalMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from your active study planner?'**
+  String eiceDeleteGoalMessage(Object name);
+
+  /// No description provided for @eiceDeleteGoalConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get eiceDeleteGoalConfirm;
+
+  /// No description provided for @eiceGoalDeletedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam goal removed.'**
+  String get eiceGoalDeletedSnack;
+
+  /// No description provided for @eiceCourseTrackLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Course / Track'**
+  String get eiceCourseTrackLabel;
+
+  /// No description provided for @eiceTargetExamNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Exam Name'**
+  String get eiceTargetExamNameLabel;
+
+  /// No description provided for @eiceExamDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam Date (YYYY-MM-DD)'**
+  String get eiceExamDateLabel;
+
+  /// No description provided for @eiceDailyMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Minutes'**
+  String get eiceDailyMinutesLabel;
+
+  /// No description provided for @eiceDailyQuestionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Qs'**
+  String get eiceDailyQuestionsLabel;
+
+  /// No description provided for @eiceVacantPostsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vacant Posts (e.g. 50)'**
+  String get eiceVacantPostsLabel;
+
+  /// No description provided for @eiceApplicantsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Applicants (e.g. 10000)'**
+  String get eiceApplicantsLabel;
+
+  /// No description provided for @eiceRoutineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Job / Study Routine'**
+  String get eiceRoutineLabel;
+
+  /// No description provided for @eiceRoutineStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Full-time Student'**
+  String get eiceRoutineStudent;
+
+  /// No description provided for @eiceRoutineWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working Professional'**
+  String get eiceRoutineWorking;
+
+  /// No description provided for @eiceJobStartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Job Start (HH:MM)'**
+  String get eiceJobStartLabel;
+
+  /// No description provided for @eiceJobEndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Job End (HH:MM)'**
+  String get eiceJobEndLabel;
+
+  /// No description provided for @eicePeakFocusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak Biological Focus'**
+  String get eicePeakFocusLabel;
+
+  /// No description provided for @eicePeakMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Early Bird (Morning Peak)'**
+  String get eicePeakMorning;
+
+  /// No description provided for @eicePeakNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night Owl (Late Peak)'**
+  String get eicePeakNight;
+
+  /// No description provided for @eiceSavingGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving Goal...'**
+  String get eiceSavingGoal;
+
+  /// No description provided for @eiceSaveAndBuildSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Goal & Build Schedule'**
+  String get eiceSaveAndBuildSchedule;
+
+  /// No description provided for @eiceUpdateGoalButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Goal & Rebuild Plan'**
+  String get eiceUpdateGoalButton;
+
+  /// No description provided for @eiceCommitSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock Today\'s Study Target'**
+  String get eiceCommitSheetTitle;
+
+  /// No description provided for @eiceTargetTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Cutoff Time (HH:MM)'**
+  String get eiceTargetTimeLabel;
+
+  /// No description provided for @eiceRequiredQuestionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Required Questions'**
+  String get eiceRequiredQuestionsLabel;
+
+  /// No description provided for @eiceRequiredMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Required Minutes'**
+  String get eiceRequiredMinutesLabel;
+
+  /// No description provided for @flipClockTimezoneBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'LOCAL · {tz}'**
+  String flipClockTimezoneBadge(Object tz);
+
+  /// No description provided for @analyticsStartDrillError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start targeted drill: {error}'**
+  String analyticsStartDrillError(Object error);
+
+  /// No description provided for @analyticsBetaActiveBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Beta Mode Active — targeted question-type & verification drills are unlocked for beta testing.'**
+  String get analyticsBetaActiveBanner;
+
+  /// No description provided for @analyticsClaimVsProofTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim vs Proof Audit'**
+  String get analyticsClaimVsProofTitle;
+
+  /// No description provided for @analyticsClaimVsProofSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed: {claimed}% · Verified: {verified}% · Gap: {gap}%'**
+  String analyticsClaimVsProofSummary(
+    Object claimed,
+    Object verified,
+    Object gap,
+  );
+
+  /// No description provided for @analyticsVerifyClaimedTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Claimed Topics'**
+  String get analyticsVerifyClaimedTopics;
+
+  /// No description provided for @analyticsQuestionFormatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong & Weak Question Formats'**
+  String get analyticsQuestionFormatsTitle;
+
+  /// No description provided for @analyticsFormatStats.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct}/{total} correct · {band}{avgTime}'**
+  String analyticsFormatStats(
+    Object correct,
+    Object total,
+    Object band,
+    Object avgTime,
+  );
+
+  /// No description provided for @analyticsDrillCta.
+  ///
+  /// In en, this message translates to:
+  /// **'{accuracy}% · 10Q'**
+  String analyticsDrillCta(Object accuracy);
+
+  /// No description provided for @analyticsAskCoachWeaknesses.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI Coach About Weaknesses'**
+  String get analyticsAskCoachWeaknesses;
+
+  /// No description provided for @coursesEnrollError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update enrollment: {error}'**
+  String coursesEnrollError(Object error);
+
+  /// No description provided for @coursesTabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All ({count})'**
+  String coursesTabAll(Object count);
+
+  /// No description provided for @coursesTabEnrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled ({count})'**
+  String coursesTabEnrolled(Object count);
+
+  /// No description provided for @coursesCardMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{questions} Qs · {meta}'**
+  String coursesCardMeta(Object questions, Object meta);
+
+  /// No description provided for @coursesMetaTocNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} TOC nodes'**
+  String coursesMetaTocNodes(Object count);
+
+  /// No description provided for @coursesMetaChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} chapters'**
+  String coursesMetaChapters(Object count);
+
+  /// No description provided for @coursesEnrolledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled ✓'**
+  String get coursesEnrolledBadge;
+
+  /// No description provided for @coursesEnrollButton.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Enroll'**
+  String get coursesEnrollButton;
+
+  /// No description provided for @coursesBookIndexTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Book-Index Syllabus'**
+  String get coursesBookIndexTooltip;
+
+  /// No description provided for @syllabusStartQuizError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start {scope} quiz: {error}'**
+  String syllabusStartQuizError(Object scope, Object error);
+
+  /// No description provided for @syllabusMicro10Qs.
+  ///
+  /// In en, this message translates to:
+  /// **'Micro 10 Qs'**
+  String get syllabusMicro10Qs;
+
+  /// No description provided for @syllabusChapterTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter Test'**
+  String get syllabusChapterTest;
+
+  /// No description provided for @syllabusVerifyClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Claim'**
+  String get syllabusVerifyClaim;
+
+  /// No description provided for @doubtDefaultReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Here is a breakdown of this concept.'**
+  String get doubtDefaultReply;
+
+  /// No description provided for @doubtSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Doubt & Mistake Coach'**
+  String get doubtSheetTitle;
+
+  /// No description provided for @doubtSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Understands your mistake, weak question formats & claims'**
+  String get doubtSheetSubtitle;
+
+  /// No description provided for @doubtInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask why or ask for a practice set...'**
+  String get doubtInputHint;
+
+  /// No description provided for @tutorChipEngGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set 3-mo Engineering goal (50 posts)'**
+  String get tutorChipEngGoal;
+
+  /// No description provided for @tutorChipVerifyClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify my claimed syllabus progress'**
+  String get tutorChipVerifyClaim;
+
+  /// No description provided for @tutorActionPlanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Planner'**
+  String get tutorActionPlanner;
+
+  /// No description provided for @quizAskAiDeepen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI to Deepen Concept'**
+  String get quizAskAiDeepen;
+
+  /// No description provided for @quizAskAiMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI Doubt on Mistake'**
+  String get quizAskAiMistake;
+
+  /// No description provided for @quizAskAiDoubt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI Doubt'**
+  String get quizAskAiDoubt;
+
+  /// No description provided for @quizAskAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI'**
+  String get quizAskAi;
+
+  /// No description provided for @practiceAskAiCompanion.
+  ///
+  /// In en, this message translates to:
+  /// **'Stuck? Ask AI Doubt Companion'**
+  String get practiceAskAiCompanion;
+
+  /// No description provided for @quizAskAiWhyMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI Why I Missed This'**
+  String get quizAskAiWhyMissed;
 }
 
 class _AppLocalizationsDelegate

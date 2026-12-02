@@ -25,8 +25,10 @@ Flutter **3.47.2** (stable, `C:\src\flutter`) · Dart **3.13.2** · Riverpod + g
 - **Envelope:** `{success, data, message, pagination, timestamp, api_version}` → `lib/core/network/api_response.dart:12`.
 - **Errors:** `ApiErrorCode` mirrors `App\Http\Support\ApiErrorCode` — `lib/core/network/api_exception.dart:8`. Unknown codes → generic.
 - **Auth:** `POST /api/v1/auth/login` → bearer PAT stored in Keychain/Keystore via `TokenManager` (`lib/core/security/token_manager.dart:16`). Never `SharedPreferences`.
+- **Registration:** when email verification is required, the server creates the account without issuing a token. The app directs the user to verify their email before signing in.
 - **Refresh:** When `expires_at < 7d`, `POST /api/v1/auth/refresh` with `X-Device-Name` (single-use rotation, persist atomically). A 401 goes through `RefreshInterceptor` (single-flight rotate + replay); only a failed refresh ends the session.
 - **Idempotency:** `Idempotency-Key: <uuid>` on `POST /quiz/attempts` (start), answer submission, completion, purchases and lifeline use. A retry reuses the key; a new key on a retry is how a double-credit happens.
+- **Answer retries:** reuse both the key and the original payload, including elapsed time. A `409 IDEMPOTENCY_CONFLICT` is not a successful replay; successful replays retain the original 2xx response.
 
 Full catalog: `C:\laragon\www\bisaas\docs\MOBILE_API_INTEGRATION_GUIDE.md:125` · live spec: `GET /api/v1/openapi.json`.
 

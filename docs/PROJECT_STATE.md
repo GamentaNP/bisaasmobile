@@ -11,12 +11,14 @@ This file replaces `MOBILE_CLIENT_STATE_2026-09-28.md` and
 `MOBILE_REMAINING_WORK_2026-09-27.md`, both of which described a smaller app
 and are retired.
 
-**Standing decisions (reconciled 2026-11-26 — not open work):** no store
-publication ever, unless the founder reverses the 2026-09-11 PERMANENT
-directive in writing; offline is read-cache only with the write outbox
-deliberately unwired; no billing library and no IAP — coins are earned and
-server subscription state is display-only; `sentry_flutter` has no DSN and
-therefore sends nothing.
+**Standing decisions (reconciled 2026-11-26; offline reversal recorded
+2026-12-02 — not open work):** no store publication ever, unless the founder
+reverses the 2026-09-11 PERMANENT directive in writing; offline quiz answering
+is read-cache only, while the calculator-snapshot outbox is live and
+tenant-bound (the former "outbox unwired" decision was reversed in writing for
+that one producer — see §4 invariant 10 and §5 C1/C2); no billing library and
+no IAP — coins are earned and server subscription state is display-only;
+`sentry_flutter` has no DSN and therefore sends nothing.
 
 ## 1. What this repository is
 
@@ -98,16 +100,23 @@ referrals, share, profile/settings, trilingual UI.
    `@riverpod` annotations; every DTO hand-writes `fromJson`.
 9. **No hardcoded user-facing string.** `test/app/localization_coverage_test.dart`
    enforces it; the audit checks the copy is consistent, not merely present.
-10. **The write outbox stays unwired** (`core/sync/`) — **settled product
-    decision: read-cache only, not an open task**. Enqueuing a quiz answer
-    before the server can score it offline would be a lie. See §5 C1.
+10. **Quiz answering is read-cache only; the calculator-snapshot outbox is
+    live** (`core/sync/`). No quiz answer or attempt is ever queued — grading
+    is server-authoritative. The one producer is `CalculatorRepositoryImpl`,
+    which enqueues a snapshot per calculation; `SyncManager` drains it. Rows
+    capture the tenant at enqueue; a null-tenant row or one minted under
+    another tenant is dropped at drain, never replayed under the current
+    credential. Reversal of the earlier "outbox unwired" decision recorded
+    2026-12-02; it covers calculator snapshots only. See §5 C1/C2.
 
 ## 5. Tracked client items (C1–C6) — current standing
 
 The six items and their measured facts are kept. Under the 2026-09-11
 PERMANENT directive there is no store launch, so none is a launch blocker: C1
-is settled, C3/C4 are **moot for store submission; may still be needed for
-on-device testing**, C2 is latent behind C1, and C5/C6 are known constraints.
+is settled for quiz answering (the calculator-snapshot reversal is recorded
+there), C3/C4 are **moot for store submission; may still be needed for
+on-device testing**, C2 is active for the live snapshot queue, and C5/C6 are
+known constraints.
 
 | # | Item | Status / owner | Fact and current standing |
 |---|---|---|---|

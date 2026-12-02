@@ -228,6 +228,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Verify your email to unlock every feature.';
 
   @override
+  String get authRegistrationVerifyNotice =>
+      'Account created. Check your email and verify it before signing in.';
+
+  @override
   String get authSplashTagline => 'BiSaaS Engineering Learning Ecosystem';
 
   @override
@@ -5145,4 +5149,325 @@ class AppLocalizationsEn extends AppLocalizations {
   String eiceReadinessMetrics(Object accuracy, Object bkt, Object ci) {
     return '$accuracy% · BKT $bkt · CI ±$ci';
   }
+
+  @override
+  String get commonStarting => 'Starting...';
+
+  @override
+  String get commonStart => 'Start';
+
+  @override
+  String get eiceAskAiCoach => 'Ask AI Coach';
+
+  @override
+  String get eiceAddExamGoal => 'Add Exam Goal';
+
+  @override
+  String get eiceNewExamGoal => 'New Exam Goal';
+
+  @override
+  String get eicePlanViaAiCoach => 'Plan via AI Coach';
+
+  @override
+  String get eiceBetaActiveBanner =>
+      'Free Beta Access active — full AI coaching, verification & multi-course tools unlocked.';
+
+  @override
+  String get eiceCompetitionTarget => 'Competition Target & Training Load';
+
+  @override
+  String eiceCompetitionSummary(
+    Object posts,
+    Object applicants,
+    Object accuracy,
+  ) {
+    return 'Posts: $posts · Applicants: $applicants · Target Accuracy: $accuracy%';
+  }
+
+  @override
+  String get eiceMultiCourseSplit => 'Multi-Course Daily Split';
+
+  @override
+  String eiceTrackBudgetChip(Object track, Object questions, Object minutes) {
+    return '$track: $questions Qs · ${minutes}m';
+  }
+
+  @override
+  String get eiceScientificWindows => 'Scientific Study Windows (Local Time)';
+
+  @override
+  String eiceStudyWindowRow(
+    Object window,
+    Object label,
+    Object minutes,
+    Object questions,
+  ) {
+    return '$window · $label (${minutes}m · $questions Qs)';
+  }
+
+  @override
+  String eiceTeacherAuditGap(Object gap) {
+    return 'Teacher Audit: Claim vs Proof Gap $gap%';
+  }
+
+  @override
+  String get eiceDailyContractTitle => 'Daily Contract & Claim Verification';
+
+  @override
+  String eiceCommitmentSummary(
+    Object date,
+    Object due,
+    Object done,
+    Object total,
+    Object status,
+  ) {
+    return '$date · Due $due · $done/$total Qs ($status)';
+  }
+
+  @override
+  String get eiceVerifyClaimQuiz => 'Verify Claim Quiz';
+
+  @override
+  String get eiceLockTodayTarget => 'Lock Today\'s Target';
+
+  @override
+  String get eiceContractLockedSnack => 'Today\'s local study contract locked!';
+
+  @override
+  String get eiceDefaultGoalName => 'Civil Engineering Goal';
+
+  @override
+  String get eiceGoalSheetTitle => 'Set Exam Goal & Work Routine';
+
+  @override
+  String get eiceEditGoalSheetTitle => 'Edit Exam Goal & Schedule';
+
+  @override
+  String get eiceEditGoalTooltip => 'Edit Goal';
+
+  @override
+  String get eiceDeleteGoalTooltip => 'Delete Goal';
+
+  @override
+  String get eiceDeleteGoalTitle => 'Remove exam goal?';
+
+  @override
+  String eiceDeleteGoalMessage(Object name) {
+    return 'Remove $name from your active study planner?';
+  }
+
+  @override
+  String get eiceDeleteGoalConfirm => 'Remove';
+
+  @override
+  String get eiceGoalDeletedSnack => 'Exam goal removed.';
+
+  @override
+  String get eiceCourseTrackLabel => 'Course / Track';
+
+  @override
+  String get eiceTargetExamNameLabel => 'Target Exam Name';
+
+  @override
+  String get eiceExamDateLabel => 'Exam Date (YYYY-MM-DD)';
+
+  @override
+  String get eiceDailyMinutesLabel => 'Daily Minutes';
+
+  @override
+  String get eiceDailyQuestionsLabel => 'Daily Qs';
+
+  @override
+  String get eiceVacantPostsLabel => 'Vacant Posts (e.g. 50)';
+
+  @override
+  String get eiceApplicantsLabel => 'Applicants (e.g. 10000)';
+
+  @override
+  String get eiceRoutineLabel => 'Job / Study Routine';
+
+  @override
+  String get eiceRoutineStudent => 'Full-time Student';
+
+  @override
+  String get eiceRoutineWorking => 'Working Professional';
+
+  @override
+  String get eiceJobStartLabel => 'Job Start (HH:MM)';
+
+  @override
+  String get eiceJobEndLabel => 'Job End (HH:MM)';
+
+  @override
+  String get eicePeakFocusLabel => 'Peak Biological Focus';
+
+  @override
+  String get eicePeakMorning => 'Early Bird (Morning Peak)';
+
+  @override
+  String get eicePeakNight => 'Night Owl (Late Peak)';
+
+  @override
+  String get eiceSavingGoal => 'Saving Goal...';
+
+  @override
+  String get eiceSaveAndBuildSchedule => 'Save Goal & Build Schedule';
+
+  @override
+  String get eiceUpdateGoalButton => 'Update Goal & Rebuild Plan';
+
+  @override
+  String get eiceCommitSheetTitle => 'Lock Today\'s Study Target';
+
+  @override
+  String get eiceTargetTimeLabel => 'Target Cutoff Time (HH:MM)';
+
+  @override
+  String get eiceRequiredQuestionsLabel => 'Required Questions';
+
+  @override
+  String get eiceRequiredMinutesLabel => 'Required Minutes';
+
+  @override
+  String flipClockTimezoneBadge(Object tz) {
+    return 'LOCAL · $tz';
+  }
+
+  @override
+  String analyticsStartDrillError(Object error) {
+    return 'Could not start targeted drill: $error';
+  }
+
+  @override
+  String get analyticsBetaActiveBanner =>
+      'Free Beta Mode Active — targeted question-type & verification drills are unlocked for beta testing.';
+
+  @override
+  String get analyticsClaimVsProofTitle => 'Claim vs Proof Audit';
+
+  @override
+  String analyticsClaimVsProofSummary(
+    Object claimed,
+    Object verified,
+    Object gap,
+  ) {
+    return 'Claimed: $claimed% · Verified: $verified% · Gap: $gap%';
+  }
+
+  @override
+  String get analyticsVerifyClaimedTopics => 'Verify Claimed Topics';
+
+  @override
+  String get analyticsQuestionFormatsTitle => 'Strong & Weak Question Formats';
+
+  @override
+  String analyticsFormatStats(
+    Object correct,
+    Object total,
+    Object band,
+    Object avgTime,
+  ) {
+    return '$correct/$total correct · $band$avgTime';
+  }
+
+  @override
+  String analyticsDrillCta(Object accuracy) {
+    return '$accuracy% · 10Q';
+  }
+
+  @override
+  String get analyticsAskCoachWeaknesses => 'Ask AI Coach About Weaknesses';
+
+  @override
+  String coursesEnrollError(Object error) {
+    return 'Could not update enrollment: $error';
+  }
+
+  @override
+  String coursesTabAll(Object count) {
+    return 'All ($count)';
+  }
+
+  @override
+  String coursesTabEnrolled(Object count) {
+    return 'Enrolled ($count)';
+  }
+
+  @override
+  String coursesCardMeta(Object questions, Object meta) {
+    return '$questions Qs · $meta';
+  }
+
+  @override
+  String coursesMetaTocNodes(Object count) {
+    return '$count TOC nodes';
+  }
+
+  @override
+  String coursesMetaChapters(Object count) {
+    return '$count chapters';
+  }
+
+  @override
+  String get coursesEnrolledBadge => 'Enrolled ✓';
+
+  @override
+  String get coursesEnrollButton => '+ Enroll';
+
+  @override
+  String get coursesBookIndexTooltip => 'Book-Index Syllabus';
+
+  @override
+  String syllabusStartQuizError(Object scope, Object error) {
+    return 'Could not start $scope quiz: $error';
+  }
+
+  @override
+  String get syllabusMicro10Qs => 'Micro 10 Qs';
+
+  @override
+  String get syllabusChapterTest => 'Chapter Test';
+
+  @override
+  String get syllabusVerifyClaim => 'Verify Claim';
+
+  @override
+  String get doubtDefaultReply => 'Here is a breakdown of this concept.';
+
+  @override
+  String get doubtSheetTitle => 'AI Doubt & Mistake Coach';
+
+  @override
+  String get doubtSheetSubtitle =>
+      'Understands your mistake, weak question formats & claims';
+
+  @override
+  String get doubtInputHint => 'Ask why or ask for a practice set...';
+
+  @override
+  String get tutorChipEngGoal => 'Set 3-mo Engineering goal (50 posts)';
+
+  @override
+  String get tutorChipVerifyClaim => 'Verify my claimed syllabus progress';
+
+  @override
+  String get tutorActionPlanner => 'Planner';
+
+  @override
+  String get quizAskAiDeepen => 'Ask AI to Deepen Concept';
+
+  @override
+  String get quizAskAiMistake => 'Ask AI Doubt on Mistake';
+
+  @override
+  String get quizAskAiDoubt => 'Ask AI Doubt';
+
+  @override
+  String get quizAskAi => 'Ask AI';
+
+  @override
+  String get practiceAskAiCompanion => 'Stuck? Ask AI Doubt Companion';
+
+  @override
+  String get quizAskAiWhyMissed => 'Ask AI Why I Missed This';
 }
