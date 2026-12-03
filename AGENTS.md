@@ -18,7 +18,7 @@ If a rule conflicts between `bisaas` and `bisaasmobile`, `bisaas` wins for API c
 ## Branch & release posture (2026-11-04)
 
 - The only branches are **`main`** (default; renamed from `master` — its CI is retargeted to `main` + `development`) and **`development`** (working), locally and on GitHub, kept **byte-identical**: finish work, fast-forward `main` to it, push both. Prove (`git merge-base --is-ancestor <b> development`) before deleting any other branch; Dependabot re-proposals regenerate on their own.
-- The Android artifact is built by CI **from `main` only** (`ci.yml` → `build-android`, gated on `github.ref == 'refs/heads/main'`); `deploy_android.yml` builds the same artifact on a `v*` tag or a manual dispatch. Nothing deploys on a plain push — releases are deliberate.
+- **Actions is manual-run only.** No workflow triggers on push, PR, tag or schedule. `ci.yml` and `deploy_android.yml` are run from the Actions tab / `gh workflow run` when a release or a deliberate verification is requested. See `docs/CI_ACTIONS.md`; do not re-add automatic triggers without the founder's written approval.
 
 ## Where the documentation lives
 
@@ -94,7 +94,7 @@ Dart ^3.13.2 / Flutter >=3.27.0 / Riverpod + go_router + Dio + Drift + flutter_s
 
 **Codegen:** the *only* generated file is `lib/core/storage/database/app_database.g.dart` (Drift). Run `dart run build_runner build --delete-conflicting-outputs` when touching the Drift schema in `app_database.dart`, and nothing else. The `freezed` / `json_serializable` / `riverpod_generator` chain was removed on 2026-09-28 as dead weight — there are zero `@freezed`, `@JsonSerializable` and `@riverpod` annotations in the tree, every DTO hand-writes `fromJson`, and every provider is hand-written. Do not reintroduce it without a real reason; if you do add codegen, also add the matching `pubspec` deps and a `build.yaml`.
 
-**Testing — three layers, all of them run in CI:**
+**Testing — three layers, all of them are run by the manual CI workflow:**
 
 | Layer | Where | What it proves |
 |---|---|---|
@@ -153,7 +153,7 @@ not mix a global `dart format` into a feature change.
 ```bash
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
-flutter gen-l10n                                   # after any *.arb edit (CI runs this too)
+flutter gen-l10n                                   # after any *.arb edit (the manual CI workflow runs this too)
 flutter analyze
 flutter test
 flutter run -d chrome --dart-define=ENV=dev        # web against bisaas.test
@@ -164,12 +164,12 @@ flutter run -d android --dart-define=ENV=dev       # needs Android SDK (see belo
 ### Release configuration — the defines a release build needs
 
 A release build is refused unless the signing material and the certificate
-pins are both present. Both fail **closed**, and both are checked in CI
+pins are both present. Both fail **closed**, and both are checked by the release/CI gate
 (`test/core/security/deployment_verification_test.dart`).
 
 | Define | Source | Required for |
 |---|---|---|
-| `CERT_PIN_1` (+ `CERT_PIN_2` backup) | `dart_defines/production.json` | Every **release** build, regardless of `ENV` or API host. A release with no usable pin is refused **twice**: the Gradle script fails the build (so CI catches it), and the runtime refuses to start (so a device cannot run an unpinned release). `lib/core/network/certificate_pinning.dart`, `android/app/build.gradle.kts`. A debug/staging build without pins uses standard validation. |
+| `CERT_PIN_1` (+ `CERT_PIN_2` backup) | `dart_defines/production.json` | Every **release** build, regardless of `ENV` or API host. A release with no usable pin is refused **twice**: the Gradle script fails the build (so the release gate catches it), and the runtime refuses to start (so a device cannot run an unpinned release). `lib/core/network/certificate_pinning.dart`, `android/app/build.gradle.kts`. A debug/staging build without pins uses standard validation. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_SERVER_CLIENT_ID` | `--dart-define` | Google sign-in. Without the *server* client id the SDK issues no `id_token` and the server answers `AUTH_SOCIAL_FAILED`. |
 | `APPLE_CLIENT_ID` / `APPLE_REDIRECT_URI` | `--dart-define` | Apple sign-in. **Deliberately empty in `dart_defines/production.json`** — Apple ships disabled until an Apple Developer account and devices exist. An empty `APPLE_CLIENT_ID` hides the button, and the server also refuses `POST /api/v1/auth/social/apple` with `AUTH_SOCIAL_DISABLED` until its own client id is saved. Enable later by setting the bundle id (`com.beardbishwo.lovemcq`) in both places; web **and Android** use the web flow and therefore also require an owned `APPLE_REDIRECT_URI` before the button appears. On iOS the **"Sign in with Apple" capability** must also be enabled on the App ID, and `ios/Runner/Runner.entitlements` must stay wired via `CODE_SIGN_ENTITLEMENTS`. |
 | `ENV` | `--dart-define=ENV=prod` | Selects the flavor. The dev certificate shim is compiled out of any non-debug build, and a production host is never in the permissive host set. |
@@ -252,7 +252,7 @@ Wiring notes (verified 2026-09-27 by an on-device run):
   decodes the `dart-defines` property the Flutter tool passes it and refuses a
   **production** release that has no usable `CERT_PIN_1`. The runtime guard
   (`lib/core/network/certificate_pinning.dart`) already refuses to start such a build; this
-  means the mistake is caught in CI rather than on a user's phone.
+  means the mistake is caught by the release gate rather than on a user's phone.
 - **Backup and transfer are blocked.** `android:allowBackup="false"` plus
   `res/xml/backup_rules.xml` (API 28–30) and `res/xml/data_extraction_rules.xml` (API 31+)
   exclude everything, so the bearer PAT in `flutter_secure_storage` and the cached quiz

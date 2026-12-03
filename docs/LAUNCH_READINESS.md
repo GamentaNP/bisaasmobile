@@ -107,7 +107,7 @@ deletion-URL work is to be done.
 1. Play account, app record, package `com.beardbishwo.lovemcq` (Gradle's
    `namespace` may still say `com.bisaas.bisaasmobile`; that is not the
    published id).
-2. Upload the AAB (CI builds it on `main`; `deploy_android.yml` does the
+2. Upload the AAB (the manual CI workflow builds it on request; `deploy_android.yml` does the
    same on a `v*` tag). Signing uses the upload keystore; Play App Signing
    re-signs it — that is the app-signing fingerprint from step 1.4.
 3. Data safety + content rating + ads declaration (optional rewarded Google AdMob; no ad ID in the merged manifest).
@@ -123,7 +123,7 @@ deletion-URL work is to be done.
 - Device tests: 10 declarations in `device_tests/integration_test/device_smoke_test.dart`
   — 9 run by default on an emulator (API 28 and 30) in CI, including the
   tenant-selection secure-storage round trip; 1 is gated behind `RUN_LIVE_TESTS`.
-- Release artifact: AAB built by CI on `main`, signed with the upload key;
+- Release artifact: AAB built by the manual CI workflow on request, signed with the upload key;
   certificate hash matches `SIGNING_CERT_HASH`. It is a **test build, not a
   submission candidate**.
 - Release hardening: obfuscation + split symbols, pins fail closed, cleartext

@@ -46,7 +46,7 @@ not bought.
 | Translations | 1,546 messages × en/ne/hi | `python tool/generate_arb.py` (writes all three ARBs from one table; count non-`@` keys) |
 | App version | `1.0.2+2` | `pubspec.yaml` |
 | SDK floor / target | minSdk 26 (Android 8.0) / targetSdk 36 / compileSdk 37 | `android/app/build.gradle.kts:144,181-182` |
-| Release AAB | built by CI on `main`, upload-key signed (size not pinned here); internal test build, not a submission candidate | `flutter build appbundle --release …` |
+| Release AAB | built by the manual CI workflow on request, upload-key signed (size not pinned here); internal test build, not a submission candidate | `flutter build appbundle --release …` |
 | Coverage floor | 55% (CI-enforced), roadmap target 70% | `scripts/coverage_check.dart` |
 
 Fourteen keys per locale are byte-identical to English on purpose — unit
@@ -140,6 +140,7 @@ flutter gen-l10n && dart run tool/arb_coverage.dart && python tool/audit_transla
 cd device_tests && flutter pub get && flutter analyze
 ```
 
-CI runs all of the above on every push to `main` and `development`, plus an
-emulator run of the device tests and an obfuscated release build whose APK is
-unpacked and scanned for forbidden content.
+The **manual** CI workflow runs all of the above when explicitly dispatched
+(Actions → CI → Run workflow), plus an emulator run of the device tests and an
+obfuscated release build whose APK is unpacked and scanned for forbidden
+content. Pushes do not start Actions; see [CI_ACTIONS.md](CI_ACTIONS.md).

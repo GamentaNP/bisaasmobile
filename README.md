@@ -219,7 +219,7 @@ flutter build apk --debug --dart-define=ENV=dev --dart-define=API_HOST=https://l
 
 # release/prod builds fail CLOSED without signing material + cert pins
 # (android/key.properties + CERT_PIN_1/2 in dart_defines/production.json).
-# CI enforces the pins; when the keystore secret is absent it builds an
+# The release gate enforces the pins; when the keystore secret is absent it builds an
 # explicitly debug-signed artifact for the artifact scan — that artifact is
 # not publishable and the build log says so.
 flutter build apk       --release --dart-define-from-file=dart_defines/production.json --obfuscate --split-debug-info=build/symbols

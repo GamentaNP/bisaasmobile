@@ -1,5 +1,9 @@
 # Release checklist — LoveMCQ mobile
 
+> **CI is manual-run only.** This checklist is executed locally, or by
+> explicitly dispatching the workflow in GitHub Actions. A push does not start
+> CI. See `docs/CI_ACTIONS.md`.
+>
 > **Historical store sections — voided.** The 2026-09-11 PERMANENT directive
 > makes the client an internal development/test artifact; there is no store
 > publication. The automated build/test checks below are current. Play Console,

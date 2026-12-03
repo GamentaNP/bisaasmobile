@@ -71,6 +71,7 @@ recorded here so no index entry reads them as pending tasks:
 | How is Firebase actually wired? | `FIREBASE_SETUP.md` |
 | How do I run the manual release smoke pass? | `GOLDEN_PATH_RUNBOOK.md` |
 | How do I build and run anything? | `../README.md` |
+| How do I run CI, and why does a push not start it? | [CI_ACTIONS.md](CI_ACTIONS.md) — every workflow is **manual-run only** |
 
 ## Conventions
 

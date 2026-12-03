@@ -7,17 +7,14 @@ name: Mobile Security Gate
 # content (credentials, premium/answer assets, databases, symbols).
 #
 # This gate intentionally does NOT publish anything. Its release build uses
-# the same keystore secret as deploy when available; on fork/PR runs where
-# secrets are hidden, it falls back to an explicitly debug-signed build that
+# the same keystore secret as deploy when available; on runs where secrets are
+# hidden, it falls back to an explicitly debug-signed build that
 # is used for the artifact scan only and deleted afterwards — a scan of the
 # real payload does not require a publishable signature, but it does require
 # the real payload.
 
+# Manual only: the security scan is run on request, never on push/PR.
 on:
-  push:
-    branches: [main, development]
-  pull_request:
-    branches: [main, development]
   workflow_dispatch:
 
 permissions:

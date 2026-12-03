@@ -10,11 +10,9 @@ name: Device tests
 # device test cannot land silently. This workflow actually *runs* them, on
 # an emulator, so a broken app cannot land silently either.
 
+# Manual only: emulator minutes are expensive and only run on request.
 on:
-  push:
-    branches: [main, development]
-  pull_request:
-    branches: [main, development]
+  workflow_dispatch:
 
 jobs:
   android-emulator:
