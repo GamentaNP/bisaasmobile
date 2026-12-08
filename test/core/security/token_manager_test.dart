@@ -15,6 +15,10 @@ void main() {
     mockStorage = MockFlutterSecureStorage();
     when(() => mockStorage.delete(key: 'auth_expires_at'))
         .thenAnswer((_) async {});
+    // `_writeSession` also clears the device name when it is not supplied, so
+    // an unstubbed call returns null where a Future is required.
+    when(() => mockStorage.delete(key: 'device_name'))
+        .thenAnswer((_) async {});
     tokenManager = TokenManager(storage: mockStorage);
   });
 
