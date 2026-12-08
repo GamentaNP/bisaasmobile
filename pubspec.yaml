@@ -137,6 +137,7 @@ dev_dependencies:
   # was already in the tree transitively through `build_runner`; it is
   # declared here because the test imports it directly.
   analyzer: ^13.3.0
+  flutter_native_splash: ^2.4.8
 
 flutter:
   generate: true
@@ -209,9 +210,30 @@ flutter_launcher_icons:
   # scaled into the central 66% safe zone. The plate colour comes from
   # `adaptive_icon_background`.
   adaptive_icon_foreground: "assets/images/logo_icon_foreground.png"
-  adaptive_icon_background: "#0B0F17"
+  # Matches the website/PWA icon: the mark on a white plate.
+  adaptive_icon_background: "#FFFFFF"
   remove_alpha_ios: true
   # Must track `minSdk` in `android/app/build.gradle.kts`. The floor is 26
   # (Android 8.0) so the cheapest handsets still circulating in Nepal and
   # India stay installable — the strictest plugin in the tree requires API 24.
   min_sdk_android: 26
+
+# Native launch screen. The in-app SplashScreen takes over immediately after,
+# using the same mark so the transition has no visual jump. The white circular
+# badge matches the launcher icon on a white plate; the dark variant keeps the
+# badge so the blue half of the mark keeps its contrast against the navy.
+flutter_native_splash:
+  android: true
+  ios: true
+  web: false
+  color: "#FCFCFD"
+  image: assets/images/splash_mark.png
+  color_dark: "#0B0F17"
+  image_dark: assets/images/splash_mark.png
+  android_12:
+    color: "#FCFCFD"
+    image: assets/images/splash_mark_android12.png
+    icon_background_color: "#FFFFFF"
+    color_dark: "#0B0F17"
+    image_dark: assets/images/splash_mark_android12.png
+    icon_background_color_dark: "#FFFFFF"

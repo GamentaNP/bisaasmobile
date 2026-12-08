@@ -86,27 +86,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 92,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    gradient: AppColors.brandGradient,
-                    borderRadius: BorderRadius.circular(26),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.brand.withValues(alpha: 0.35),
-                        blurRadius: 28,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.engineering_rounded,
-                    size: 50,
-                    color: Colors.white,
-                  ),
+                // Same artwork as the launcher icon and the native splash, so
+                // the launch sequence reads as one surface rather than three.
+                Image.asset(
+                  'assets/images/splash_mark.png',
+                  width: 132,
+                  height: 132,
+                  fit: BoxFit.contain,
+                  semanticLabel: l10n.appTitle,
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
                 Text(
                   l10n.appTitle,
                   style: AppTypography.headlineMedium.copyWith(

@@ -106,24 +106,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         const SizedBox(height: 16),
                       ],
                     Center(
-                      child: Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          gradient: AppColors.brandGradient,
-                          borderRadius: BorderRadius.circular(22),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.brand.withValues(alpha: 0.3),
-                              blurRadius: 18,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.engineering_rounded,
-                          size: 42,
-                          color: Colors.white,
+                      // The same mark as the launcher icon and native splash.
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: Image.asset(
+                          'assets/images/logo_icon.png',
+                          width: 88,
+                          height: 88,
+                          fit: BoxFit.cover,
+                          semanticLabel: l10n.appTitle,
                         ),
                       ),
                     ),
