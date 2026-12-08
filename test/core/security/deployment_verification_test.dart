@@ -281,7 +281,7 @@ void main() {
             'the Flutter web build needs the web client id and the plugin '
             'rejects serverClientId there; both are the same web client',
       );
-      for (final value in const [clientId, serverClientId, webClientId]) {
+      for (final value in [clientId, serverClientId, webClientId]) {
         expect(value.toUpperCase(), isNot(contains('REPLACE')));
       }
     });
