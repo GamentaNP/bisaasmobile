@@ -19,7 +19,9 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.1.0" apply false
+    // Flutter 3.50 requires AGP 9.1.1+, and API 37's minor-version platform
+    // (android-37.0) is only resolvable from 9.1.1.
+    id("com.android.application") version "9.1.1" apply false
     id("org.jetbrains.kotlin.android") version "2.4.0" apply false
     // Firebase (FCM/Crashlytics/Analytics/RemoteConfig). The app module applies
     // this only when google-services.json exists — see docs/FIREBASE_SETUP.md.
