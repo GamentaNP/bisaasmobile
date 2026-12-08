@@ -29,6 +29,21 @@
 -keep class io.flutter.plugins.firebase.** { *; }
 -dontwarn com.google.firebase.**
 
+# --- WorkManager / Room (androidx.work) -------------------------------------
+# WorkManager initialises through androidx.startup on every process start and
+# builds its Room database by reflecting on the generated
+# `androidx.work.impl.WorkDatabase_Impl` class. R8 full mode renamed it, so
+# the release app died before Flutter booted:
+#   Failed to create an instance of androidx.work.impl.WorkDatabase
+# Keep the generated database (name + no-arg constructor) and the Room base
+# class it extends; everything else can still shrink.
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keepclassmembers class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+-dontwarn androidx.room.**
+
 # --- google_sign_in / local_auth -------------------------------------------
 # Platform-channel handlers resolved by name at runtime.
 -keep class io.flutter.plugins.googlesignin.** { *; }
