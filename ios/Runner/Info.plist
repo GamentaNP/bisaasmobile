@@ -46,6 +46,21 @@
 				<string>com.googleusercontent.apps.7286222393-kca513bkq2cjh3sl4ni8907jl7m7luir</string>
 			</array>
 		</dict>
+		<dict>
+			<!-- Firebase Auth's iOS encoded app id (Project settings -> Apple
+			     app -> Encoded App ID). Firebase uses it to route auth
+			     callbacks back into this app; without it, auth flows that
+			     leave and re-enter the app (email link, app verification)
+			     cannot return. -->
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>firebase-auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app-1-7286222393-ios-8774219606584ce86da7e8</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>

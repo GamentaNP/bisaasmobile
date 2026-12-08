@@ -1,5 +1,6 @@
 import '../../../../core/network/api_failure.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/security/firebase_session.dart';
 import '../../../../core/security/tenant_store.dart';
 import '../../../../core/security/token_manager.dart';
 import '../../domain/entities/social_provider.dart';
@@ -131,6 +132,10 @@ class AuthRepositoryImpl implements AuthRepository {
       } on Object {
         // The SDK session is a convenience, not the source of truth.
       }
+      // The battle flow signs into Firebase with a server-minted custom token.
+      // That session outlives the PAT unless it is cleared here, so a shared
+      // device could keep an authenticated RTDB connection as the old user.
+      await FirebaseSession.clear();
       // Drop the public-response cache too. Only non-personal catalog data is
       // in it, but on a shared device the next account would otherwise start
       // from the previous one's cached world, and the allowlist that keeps it
@@ -150,6 +155,9 @@ class AuthRepositoryImpl implements AuthRepository {
     await _tokenManager.clear();
     // The erased account's organization must not survive as a selection.
     await _tenantStore.clear();
+    // Same reason as logout: the Firebase session carries the erased user's
+    // uid and must not survive on the device.
+    await FirebaseSession.clear();
     if (DioClient.isInitialized) {
       await DioClient.instance.clearResponseCache();
     }

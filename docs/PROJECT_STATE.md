@@ -115,16 +115,17 @@ referrals, share, profile/settings, trilingual UI.
 The six items and their measured facts are kept. Under the 2026-09-11
 PERMANENT directive there is no store launch, so none is a launch blocker: C1
 is settled for quiz answering (the calculator-snapshot reversal is recorded
-there), C3/C4 are **moot for store submission; may still be needed for
-on-device testing**, C2 is active for the live snapshot queue, and C5/C6 are
-known constraints.
+there), C3 (Apple team id) is **moot for store submission; may still be needed
+for on-device testing**, C4's Google half is configured and its Apple half stays
+blocked on the Apple Developer account, C2 is active for the live snapshot
+queue, and C5/C6 are known constraints.
 
 | # | Item | Status / owner | Fact and current standing |
 |---|---|---|---|
 | C1 | Offline **quiz answering** (write outbox) | **Settled (founder/lead) — not open** | **SETTLED: read-cache only for quiz answers.** No answer or attempt is ever queued; grading is server-authoritative. The calculator-snapshot outbox is the one exception and is live (invariant 10). `test/core/storage/unwired_tables_test.dart` pins exactly one producer (`CalculatorRepositoryImpl`). |
 | C2 | Sync queue identity binding | Client (settled 2026-11-26; account binding 2026-12-02) | Queued rows carry an account and a nullable tenant (`lib/core/sync/sync_queue.dart:78-79,136`). The drain drops another account's row, and a row minted under another tenant (`lib/core/sync/sync_manager.dart:72-90`). A null tenant replays only for the same account; it is a real state, not a producer bug. |
 | C3 | iOS `IOS_TEAM_ID` is a placeholder | Founder | `dart_defines/production.json` still holds `__REPLACE_WITH_APPLE_TEAM_ID__`; the App ID also needs the Sign in with Apple capability. **Moot for store submission; may still be needed for on-device testing** (no App Store publication under the 2026-09-11 directive). Not a launch blocker. |
-| C4 | Social sign-in IDs absent | Founder | `GOOGLE_CLIENT_ID`, `GOOGLE_SERVER_CLIENT_ID`, `APPLE_CLIENT_ID`, `APPLE_REDIRECT_URI` are not in the production defines, so those buttons are correctly hidden. Without the *server* client id the SDK issues no id_token. **Moot for store submission; may still be needed for on-device testing.** Not a launch blocker. |
+| C4 | Social sign-in IDs | Founder | **Google configured:** `GOOGLE_CLIENT_ID` (iOS), `GOOGLE_SERVER_CLIENT_ID` (web audience) and `GOOGLE_WEB_CLIENT_ID` are in `dart_defines/production.json`, so the Google button ships on Android and iOS. **Apple still absent:** `APPLE_CLIENT_ID` / `APPLE_REDIRECT_URI` stay empty until the Apple Developer account exists; the Apple button is hidden and the server answers `AUTH_SOCIAL_DISABLED`. |
 | C5 | TalkBack on API 26–33 | Upstream engine | Flutter 3.47.2's accessibility bridge references an API-34 type and disables itself on older releases. The app runs; screen-reader support starts at API 34. Documented, not fixable here. |
 | C6 | No on-device E2E automation | Client | Patrol was declined because its native plugin changes the release artifact. Under the 2026-09-11 directive this is a **QA tool, not a release gate**. Device tests are a curated smoke suite; the five-leg journey test runs on the host stack. |
 

@@ -9,6 +9,7 @@ import '../core/analytics/analytics_service.dart';
 import '../core/logging/app_logger.dart';
 import '../core/network/envelope.dart';
 import '../core/notifications/notification_handler.dart';
+import '../core/security/firebase_session.dart';
 import '../core/security/token_manager.dart';
 import '../core/sync/daily_quiz_prefetcher.dart';
 import '../core/sync/sync_worker.dart';
@@ -215,6 +216,10 @@ class _LoveMcqAppState extends ConsumerState<LoveMcqApp>
       } else {
         unawaited(analytics.identifyUser(null));
         unawaited(analytics.log(AnalyticsEvents.logout));
+        // This fires for any session end, including a 401 that clears the PAT
+        // without running AuthRepository.logout — the Firebase session must go
+        // with the credential in every case.
+        unawaited(FirebaseSession.clear());
         if (push != null) unawaited(push.unregisterToken());
       }
     });

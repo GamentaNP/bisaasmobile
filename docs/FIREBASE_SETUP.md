@@ -10,7 +10,7 @@ flavour setup it used to describe, which never matched the tree.
 | Android package | `com.beardbishwo.lovemcq` |
 | Android config | `android/app/google-services.json` - **gitignored**, present on the founder's machine |
 | iOS bundle | `com.beardbishwo.lovemcq` |
-| iOS config | `ios/Runner/GoogleService-Info.plist` - gitignored |
+| iOS config | `ios/Runner/GoogleService-Info.plist` - gitignored, already referenced by the Runner target's Resources phase |
 | Gradle plugin | applied **conditionally** when the config file exists (`android/app/build.gradle.kts:16`) |
 | Services in use | Analytics, Crashlytics, Cloud Messaging, Realtime Database |
 | **Not** in use | **Remote Config** - removed on purpose. It disagreed with the operator's flags; feature flags, maintenance and the min-version floor come from `GET /api/v1/app/config`. |
@@ -39,37 +39,44 @@ deliberate and handled:
 
 1. Firebase Console → project `love-mcq` → Add app → Android →
    package `com.beardbishwo.lovemcq`.
-2. Add the **release** SHA-1/SHA-256 from the upload keystore (Play App
-   Signing re-signs the artifact, so also add the app-signing SHA-1 from Play
-   Console once enrolled — Google Sign-In and Dynamic Links fail without it).
+2. The certificate fingerprints are registered in Firebase (Project settings →
+   General → Android app): debug SHA-1 `55:52:be:…:07:9e` + SHA-256, and
+   upload-key SHA-1 `48:2f:86:…:4d:a6` + SHA-256. The Android API key in Google
+   Cloud is restricted to package `com.beardbishwo.lovemcq` with both SHA-1s.
+   Play App Signing re-signs the artifact, so **also add the app-signing SHA-1
+   and SHA-256 from Play Console once enrolled** — Google Sign-In fails on a
+   Play-installed build without it.
 3. Download `google-services.json` into `android/app/`. Do not commit it.
+   The deploy workflow materialises it from the `GOOGLE_SERVICES_JSON` secret;
+   refresh that secret whenever the file is re-downloaded.
 
 ## iOS registration
 
 1. Add app → iOS → bundle `com.beardbishwo.lovemcq`.
-2. Download `GoogleService-Info.plist` into `ios/Runner/` and add it to the
-   Runner target in Xcode (drag into the project, "Copy items if needed").
-3. Upload an APNs auth key (Cloud Messaging → iOS configuration). Without it,
-   push to iOS silently fails.
+2. Download `GoogleService-Info.plist` into `ios/Runner/`. It is **already in
+   the Runner target's Resources build phase** (`project.pbxproj`), so no drag
+   is needed — and the build fails closed if the file is missing rather than
+   shipping an app whose Firebase never initializes.
+3. `ios/Runner/Info.plist` declares the Google reversed-client-id scheme and
+   Firebase's encoded app id (`app-1-7286222393-ios-…`) so sign-in callbacks
+   return to the app.
+4. Upload an APNs auth key (Cloud Messaging → iOS configuration). Without it,
+   push to iOS silently fails. This needs the Apple Developer account, so iOS
+   push and Sign in with Apple are both still blocked.
 
 ## Realtime Database rules (battle)
 
-```json
-{
-  "rules": {
-    "battles": {
-      "$lobbyId": {
-        ".read": "auth != null",
-        ".write": false
-      }
-    }
-  }
-}
-```
+The authoritative, deployed rules live in the server repo at
+`C:\laragon\www\bisaas\database.rules.json` (deny-by-default, lobby membership
+required, validated chat/presence writes, no client writes to battle state).
+Do not paste a simplified copy here — it drifted before and this section is not
+the source of truth.
 
-Clients **read** lobby state; every write comes from the server through the
-Admin SDK. Keep `.write: false` — a client that can write to a lobby can fake
-a battle result.
+Clients authenticate to RTDB with a **server-minted custom token** from
+`GET /api/v1/quiz/firebase-token` / the battle payload; they never sign in to
+Firebase directly with a Google credential. Clients read their lobby; every
+battle write comes from the server through the Admin SDK. A client that can
+write to a lobby can fake a battle result.
 
 ## Verify
 

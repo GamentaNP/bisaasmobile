@@ -79,14 +79,24 @@ class PlatformSocialSignInGateway implements SocialSignInGateway {
   PlatformSocialSignInGateway({GoogleSignIn? googleSignIn})
     : _googleOverride = googleSignIn;
 
-  /// The Google *web* client id.
+  /// The native (iOS) OAuth client id.
   ///
-  /// Android and iOS need the **server** client id for `idToken` to be
-  /// issued at all; without it the SDK returns an authentication object whose
+  /// Android ignores it and uses [googleServerClientId] as the token audience.
+  /// Without a server client id the SDK returns an authentication object whose
   /// `idToken` is null, which the server rejects with `AUTH_SOCIAL_FAILED`.
   static const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
   static const googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
+  );
+
+  /// The Google *web* client id, used only by the Flutter web build.
+  ///
+  /// `google_sign_in_web` rejects `serverClientId` outright and requires a web
+  /// OAuth client; the iOS client id cannot stand in (native OAuth clients
+  /// fail the web redirect check). Falls back to the server client id, which
+  /// is the same web client on this project.
+  static const googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
   );
 
   /// The Apple service id (the `com.apple.developer.applesignin` client id).
@@ -103,6 +113,12 @@ class PlatformSocialSignInGateway implements SocialSignInGateway {
   Future<bool> isAvailable(SocialProvider provider) async {
     switch (provider) {
       case SocialProvider.google:
+        // On web the plugin needs a web client id; the iOS client id is not
+        // usable there, so it must not make the button appear.
+        if (kIsWeb) {
+          return googleWebClientId.isNotEmpty ||
+              googleServerClientId.isNotEmpty;
+        }
         return googleClientId.isNotEmpty || googleServerClientId.isNotEmpty;
       case SocialProvider.apple:
         if (appleClientId.isEmpty) return false;
@@ -158,10 +174,17 @@ class PlatformSocialSignInGateway implements SocialSignInGateway {
   Future<SocialIdToken?> _signInWithGoogle() async {
     final google = _googleInstance();
     if (!_googleInitialised) {
+      // google_sign_in_web asserts that serverClientId is null, and expects
+      // clientId to be the *web* client. Android ignores clientId and uses
+      // serverClientId as the token audience; iOS uses clientId.
+      final webClientId = googleWebClientId.isNotEmpty
+          ? googleWebClientId
+          : googleServerClientId;
+      final platformClientId = kIsWeb ? webClientId : googleClientId;
       try {
         await google.initialize(
-          clientId: googleClientId.isEmpty ? null : googleClientId,
-          serverClientId: googleServerClientId.isEmpty
+          clientId: platformClientId.isEmpty ? null : platformClientId,
+          serverClientId: kIsWeb || googleServerClientId.isEmpty
               ? null
               : googleServerClientId,
         );

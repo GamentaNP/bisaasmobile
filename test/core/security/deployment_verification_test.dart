@@ -175,6 +175,35 @@ void main() {
       expect(plist, contains('<key>LSSupportsOpeningDocumentsInPlace</key>'));
     });
 
+    test('GoogleService-Info.plist is part of the app bundle', () {
+      // Firebase reads this file from the main bundle at startup. A file that
+      // sits in ios/Runner/ but is not referenced by the Xcode project is not
+      // copied, and Firebase then fails to initialize on every iOS build.
+      final pbxproj = _read('ios/Runner.xcodeproj/project.pbxproj');
+      expect(pbxproj, contains('GoogleService-Info.plist'));
+      expect(
+        pbxproj,
+        contains('GoogleService-Info.plist in Resources'),
+        reason:
+            'the plist must be in the Runner target Resources build phase, '
+            'not merely present on disk',
+      );
+    });
+
+    test('Firebase auth callbacks have their URL schemes', () {
+      // Google Sign-In needs REVERSED_CLIENT_ID; Firebase Auth additionally
+      // needs the Encoded App ID (app-1-<project number>-ios-<hash>) so an
+      // auth flow that leaves the app can return to it. Both are strings in
+      // the plist, invisible to the compiler and to widget tests.
+      expect(
+        plist,
+        contains(
+          'com.googleusercontent.apps.7286222393-kca513bkq2cjh3sl4ni8907jl7m7luir',
+        ),
+      );
+      expect(plist, contains('app-1-7286222393-ios-8774219606584ce86da7e8'));
+    });
+
     test('App Transport Security has no exceptions', () {
       expect(plist, contains('<key>NSAppTransportSecurity</key>'));
 
@@ -217,6 +246,44 @@ void main() {
 
       expect(defines['ANDROID_PACKAGE_NAME'], StoreLinks.packageId);
       expect(defines['IOS_BUNDLE_ID'], 'com.beardbishwo.lovemcq');
+    });
+  });
+
+  group('google sign-in', () {
+    test('the production defines ship both OAuth client ids', () {
+      final defines = _readDefines('dart_defines/production.json');
+
+      const suffix = '.apps.googleusercontent.com';
+      final clientId = (defines['GOOGLE_CLIENT_ID'] as String?) ?? '';
+      final serverClientId =
+          (defines['GOOGLE_SERVER_CLIENT_ID'] as String?) ?? '';
+      final webClientId = (defines['GOOGLE_WEB_CLIENT_ID'] as String?) ?? '';
+
+      expect(
+        clientId,
+        endsWith(suffix),
+        reason:
+            'without a client id the Google button is hidden in every release '
+            'build, even though the web app offers Google sign-in',
+      );
+      expect(serverClientId, endsWith(suffix));
+      expect(
+        serverClientId,
+        isNot(clientId),
+        reason:
+            'the server client id is the *web* client; the iOS client cannot '
+            'stand in for it on Android',
+      );
+      expect(
+        webClientId,
+        serverClientId,
+        reason:
+            'the Flutter web build needs the web client id and the plugin '
+            'rejects serverClientId there; both are the same web client',
+      );
+      for (final value in const [clientId, serverClientId, webClientId]) {
+        expect(value.toUpperCase(), isNot(contains('REPLACE')));
+      }
     });
   });
 
