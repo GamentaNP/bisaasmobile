@@ -209,55 +209,40 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                       _SearchField(onChanged: _onQuery),
                       if (domains.isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: FilterChip(
-                                  label: Text(
-                                    l10n.coursesTabAll(courses.length),
-                                  ),
-                                  selected:
-                                      _selectedDomain == 'all' &&
-                                      !_enrolledOnly,
-                                  onSelected: (_) => setState(() {
-                                    _selectedDomain = 'all';
-                                    _enrolledOnly = false;
-                                    _page = 0;
-                                  }),
-                                ),
+                        // Wrap, not a horizontal scroller: on a narrow phone the
+                        // last domain chips were cut off at the screen edge with
+                        // no affordance that the row scrolls.
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            FilterChip(
+                              label: Text(l10n.coursesTabAll(courses.length)),
+                              selected: _selectedDomain == 'all' && !_enrolledOnly,
+                              onSelected: (_) => setState(() {
+                                _selectedDomain = 'all';
+                                _enrolledOnly = false;
+                                _page = 0;
+                              }),
+                            ),
+                            FilterChip(
+                              label: Text(l10n.coursesTabEnrolled(enrolledCount)),
+                              selected: _enrolledOnly,
+                              onSelected: (v) => setState(() {
+                                _enrolledOnly = v;
+                                _page = 0;
+                              }),
+                            ),
+                            for (final entry in domains.entries)
+                              FilterChip(
+                                label: Text('${entry.value.name} (${entry.value.count})'),
+                                selected: _selectedDomain == entry.key,
+                                onSelected: (_) => setState(() {
+                                  _selectedDomain = entry.key;
+                                  _page = 0;
+                                }),
                               ),
-                              Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: FilterChip(
-                                  label: Text(
-                                    l10n.coursesTabEnrolled(enrolledCount),
-                                  ),
-                                  selected: _enrolledOnly,
-                                  onSelected: (v) => setState(() {
-                                    _enrolledOnly = v;
-                                    _page = 0;
-                                  }),
-                                ),
-                              ),
-                              for (final entry in domains.entries)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: FilterChip(
-                                    label: Text(
-                                      '${entry.value.name} (${entry.value.count})',
-                                    ),
-                                    selected: _selectedDomain == entry.key,
-                                    onSelected: (_) => setState(() {
-                                      _selectedDomain = entry.key;
-                                      _page = 0;
-                                    }),
-                                  ),
-                                ),
-                            ],
-                          ),
+                          ],
                         ),
                       ],
                       const SizedBox(height: 10),

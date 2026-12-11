@@ -235,6 +235,11 @@ abstract final class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor:
             isDark ? AppColors.cardDark : AppColors.surfaceSecondary,
+        // Selected chips must stay readable in both themes: brand fill + white
+        // label. The M3 defaults produced brand-on-brand text on filter rows.
+        selectedColor: AppColors.brand,
+        secondarySelectedColor: AppColors.brand,
+        checkmarkColor: Colors.white,
         side: BorderSide(
           color: isDark ? AppColors.dividerDark : AppColors.dividerLight,
           width: 2,
@@ -244,7 +249,7 @@ abstract final class AppTheme {
           color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
         ),
         secondaryLabelStyle: AppTypography.labelMedium.copyWith(
-          color: AppColors.brand,
+          color: Colors.white,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       ),
