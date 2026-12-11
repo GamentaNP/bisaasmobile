@@ -4,7 +4,7 @@ publish_to: 'none'
 # 1.0.2+2 — the git tag `v1.0.1` was already released, so a build carrying
 # 1.0.0 is older than what the server's `EnforceAppVersion` gate considers
 # current and gets a 426 on every API call.
-version: 1.0.2+2
+version: 1.0.3+3
 
 environment:
   sdk: ^3.13.2

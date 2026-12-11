@@ -44,7 +44,7 @@ not bought.
 | Host test declarations | not pinned — active feature work; re-measure | `grep -rhoE '^\s*(test\|testWidgets)\(' test \| wc -l` |
 | Device smoke tests | 10 declarations (9 default + 1 live-only) | `device_tests/integration_test/device_smoke_test.dart` |
 | Translations | 1,546 messages × en/ne/hi | `python tool/generate_arb.py` (writes all three ARBs from one table; count non-`@` keys) |
-| App version | `1.0.2+2` | `pubspec.yaml` |
+| App version | `1.0.3+3` | `pubspec.yaml` |
 | SDK floor / target | minSdk 26 (Android 8.0) / targetSdk 36 / compileSdk 37 | `android/app/build.gradle.kts:144,181-182` |
 | Release AAB | built by the manual CI workflow on request, upload-key signed (size not pinned here); internal test build, not a submission candidate | `flutter build appbundle --release …` |
 | Coverage floor | 55% (CI-enforced), roadmap target 70% | `scripts/coverage_check.dart` |

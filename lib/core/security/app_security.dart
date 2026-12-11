@@ -11,6 +11,9 @@
 /// Platform notes:
 /// - Android: requires signingCertHashes (SHA-256 of the keystore cert in
 ///   base64); injected at compile time via --dart-define=SIGNING_CERT_HASH.
+///   The define accepts a comma-separated list: a build distributed through
+///   Play is signed by the Play App Signing certificate, not the upload key,
+///   so both hashes belong in the list.
 /// - iOS: requires bundleIds + teamId; injected via --dart-define.
 /// - Web/Windows/Linux: no-ops (freeRASP is mobile-only).
 library;
@@ -208,12 +211,21 @@ class AppSecurity {
       );
     }
 
-    // Android config requires a signing hash.
+    // Android config requires a signing hash. The define may hold several
+    // comma-separated hashes (upload key + Play App Signing key).
     AndroidConfig? androidConfig;
-    if (defaultTargetPlatform == TargetPlatform.android && signingHash != null) {
+    final signingHashes = signingHash
+            ?.split(',')
+            .map((hash) => hash.trim())
+            .where((hash) => hash.isNotEmpty)
+            .toList() ??
+        const <String>[];
+
+    if (defaultTargetPlatform == TargetPlatform.android &&
+        signingHashes.isNotEmpty) {
       androidConfig = AndroidConfig(
         packageName: _androidPackageName,
-        signingCertHashes: [signingHash],
+        signingCertHashes: signingHashes,
         supportedStores: [
           'com.android.vending', // Google Play
         ],

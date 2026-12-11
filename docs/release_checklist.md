@@ -41,7 +41,7 @@ so that the Dart symbols never ship in the artifact:
 ```bash
 flutter build appbundle --release \
   --dart-define=ENV=prod \
-  --dart-define=APP_VERSION=1.0.2 \
+  --dart-define=APP_VERSION=1.0.3 \
   --dart-define-from-file=dart_defines/production.json \
   --obfuscate --split-debug-info=../build/symbols/android
 ```
@@ -61,7 +61,7 @@ but a value that is still a placeholder will not do.
 | Value | Where | Current state | What breaks without it |
 |---|---|---|---|
 | `CERT_PIN_1`, `CERT_PIN_2` | `dart_defines/production.json` | **real** — both are `sha256/E8fEUpIJzzIGi2ZYCA04yv4PwxZq96Rl1QKEjFWy9HQ=` for `https://lovemcq.com` | The Gradle build refuses a production release, and the runtime refuses to start. Re-check after a certificate renewal; add `CERT_PIN_3` for a rollover. |
-| `SIGNING_CERT_HASH` | `dart_defines/production.json` | **real** | Android runs without the freeRASP device-integrity runtime. |
+| `SIGNING_CERT_HASH` | `dart_defines/production.json` | **real** | Android runs without the freeRASP device-integrity runtime. The define is comma-separated: list the upload key **and** the Play App Signing SHA-256, or every Play-installed build is reported as re-signed (advisory only — `killOnBypass` is false). |
 | `IOS_TEAM_ID` | `dart_defines/production.json` | `__REPLACE_WITH_APPLE_TEAM_ID__` | **iOS runs without the device-integrity runtime entirely.** See §5. |
 | `APP_STORE_ID` | `dart_defines/production.json` | **missing** | The iOS force-update link falls back to the support page instead of the App Store listing. Add `"APP_STORE_ID": "1234567890"` once Apple issues it. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_SERVER_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID` | `dart_defines/production.json` | **real** | Google sign-in is hidden entirely. Without the *server* (web) client id the SDK issues no `id_token` and the server answers `AUTH_SOCIAL_FAILED`; the Flutter web build needs `GOOGLE_WEB_CLIENT_ID` because the plugin rejects `serverClientId` there. |
