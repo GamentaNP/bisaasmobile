@@ -40,6 +40,8 @@ class CourseCatalogEntry {
     this.syllabusNodesCount = 0,
     this.syllabusVersionPublicId,
     this.isEnrolled = false,
+    this.imageUrl,
+    this.icon,
   });
 
   final String id;
@@ -52,4 +54,10 @@ class CourseCatalogEntry {
   final int syllabusNodesCount;
   final String? syllabusVersionPublicId;
   final bool isEnrolled;
+
+  /// Catalog logo resolved by the server: uploaded image, then external URL.
+  final String? imageUrl;
+
+  /// Font Awesome fallback class (e.g. `fa-graduation-cap`).
+  final String? icon;
 }

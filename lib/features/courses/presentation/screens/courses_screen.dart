@@ -404,12 +404,24 @@ class _CourseCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(7),
+                  width: 31,
+                  height: 31,
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(Icons.menu_book_rounded, size: 17, color: color),
+                  child: (course.imageUrl ?? '').isNotEmpty
+                      ? Image.network(
+                          course.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Icon(
+                            Icons.menu_book_rounded,
+                            size: 17,
+                            color: color,
+                          ),
+                        )
+                      : Icon(Icons.menu_book_rounded, size: 17, color: color),
                 ),
                 const SizedBox(width: 6),
                 if (course.domain != null || course.educationLevel != null)

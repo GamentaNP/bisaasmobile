@@ -18,6 +18,8 @@ class CourseCatalogDto {
     this.syllabusNodesCount = 0,
     this.syllabusVersionPublicId,
     this.isEnrolled = false,
+    this.imageUrl,
+    this.icon,
   });
 
   final String id;
@@ -30,6 +32,8 @@ class CourseCatalogDto {
   final int syllabusNodesCount;
   final String? syllabusVersionPublicId;
   final bool isEnrolled;
+  final String? imageUrl;
+  final String? icon;
 
   factory CourseCatalogDto.fromJson(Map<String, dynamic> j) {
     CourseCatalogDomain? domain;
@@ -75,6 +79,8 @@ class CourseCatalogDto {
       syllabusNodesCount: (j['syllabus_nodes_count'] as num?)?.toInt() ?? 0,
       syllabusVersionPublicId: j['syllabus_version_public_id']?.toString(),
       isEnrolled: j['is_enrolled'] == true,
+      imageUrl: (j['image_url'] ?? j['resolved_image_url'])?.toString(),
+      icon: j['icon']?.toString(),
     );
   }
 
@@ -89,5 +95,7 @@ class CourseCatalogDto {
         syllabusNodesCount: syllabusNodesCount,
         syllabusVersionPublicId: syllabusVersionPublicId,
         isEnrolled: isEnrolled,
+        imageUrl: imageUrl,
+        icon: icon,
       );
 }
